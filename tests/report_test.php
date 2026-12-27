@@ -156,4 +156,75 @@ final class report_test extends \advanced_testcase {
         $this->assertTrue($this->is_marked($itemid, $mentee->id));
         $this->assertFalse($this->is_marked($itemid, $student->id));
     }
+
+    /**
+     * A mark is saved only for the students who have the item, and only their cells can be changed.
+     *
+     * @param string $route
+     * @covers \checklist_class::updateallteachermarks
+     * @covers \checklist_class::update_teachermarks
+     * @dataProvider mark_route_provider
+     */
+    public function test_marks_are_limited_to_the_students_who_have_the_item(string $route): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $checklist, $itemid] = $this->create_checklist();
+        $generator = $this->getDataGenerator();
+        $member = $generator->create_and_enrol($course, 'student');
+        $other = $generator->create_and_enrol($course, 'student');
+        $group = $generator->create_group(['courseid' => $course->id]);
+        $generator->create_group_member(['groupid' => $group->id, 'userid' => $member->id]);
+        $grouping = $generator->create_grouping(['courseid' => $course->id]);
+        $generator->create_grouping_group(['groupingid' => $grouping->id, 'groupid' => $group->id]);
+        $DB->set_field('checklist_item', 'groupingid', $grouping->id, ['id' => $itemid]);
+        $teacher = $generator->create_and_enrol($course, 'editingteacher');
+        $this->setUser($teacher);
+
+        if ($route === 'report') {
+            $this->submit_teacher_marks($checklist, $itemid, [$member->id, $other->id]);
+        } else {
+            foreach ([$member, $other] as $student) {
+                $chk = new \checklist_class($checklist->cmid, $student->id, $checklist);
+                $chk->update_teachermarks([$itemid => CHECKLIST_TEACHERMARK_YES], $teacher->id);
+            }
+        }
+
+        $this->assertTrue($this->is_marked($itemid, $member->id));
+        $this->assertFalse($this->is_marked($itemid, $other->id));
+    }
+
+    /**
+     * The ways a teacher saves marks.
+     *
+     * @return array
+     */
+    public static function mark_route_provider(): array {
+        return ['report' => ['report'], 'one student' => ['student']];
+    }
+
+    /**
+     * The report offers no mark for an item that the student does not have.
+     *
+     * @covers \checklist_class::print_report_table
+     */
+    public function test_report_disables_the_marks_of_items_a_student_does_not_have(): void {
+        global $DB, $OUTPUT, $PAGE;
+        $this->resetAfterTest();
+        [$course, $checklist, $itemid] = $this->create_checklist();
+        $generator = $this->getDataGenerator();
+        $student = $generator->create_and_enrol($course, 'student');
+        $limited = new checklist_item(['checklist' => $checklist->id, 'userid' => 0, 'displaytext' => 'B', 'position' => 2], false);
+        $limited->insert();
+        $grouping = $generator->create_grouping(['courseid' => $course->id]);
+        $DB->set_field('checklist_item', 'groupingid', $grouping->id, ['id' => $limited->id]);
+        $this->setUser($generator->create_and_enrol($course, 'editingteacher'));
+        $PAGE->set_url('/mod/checklist/report.php', ['id' => $checklist->cmid]);
+        $OUTPUT = $PAGE->get_renderer('core', null, RENDERER_TARGET_GENERAL);
+        $_POST['editchecks'] = 1;
+
+        $page = (new \checklist_class($checklist->cmid, 0, $checklist))->report();
+
+        $this->assertMatchesRegularExpression("~<select name=\"items_{$student->id}\\[{$itemid}\\]\" *>~", $page);
+        $this->assertMatchesRegularExpression("~<select name=\"items_{$student->id}\\[{$limited->id}\\]\" disabled~", $page);
+    }
 }

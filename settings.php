@@ -26,25 +26,6 @@ defined('MOODLE_INTERNAL') || die();
 
 if ($ADMIN->fulltree) {
     $settings->add(new admin_setting_configcheckbox(
-        'checklist/showmymoodle',
-        get_string('showmymoodle', 'mod_checklist'),
-        get_string('configshowmymoodle', 'mod_checklist'),
-        1
-    ));
-    $settings->add(new admin_setting_configcheckbox(
-        'checklist/showcompletemymoodle',
-        get_string('showcompletemymoodle', 'mod_checklist'),
-        get_string('configshowcompletemymoodle', 'mod_checklist'),
-        1
-    ));
-    $settings->add(new admin_setting_configcheckbox(
-        'checklist/showupdateablemymoodle',
-        get_string('showupdateablemymoodle', 'mod_checklist'),
-        get_string('configshowupdateablemymoodle', 'mod_checklist'),
-        1
-    ));
-
-    $settings->add(new admin_setting_configcheckbox(
         'mod_checklist/linkcourses',
         get_string('linkcourses', 'mod_checklist'),
         get_string('linkcourses_desc', 'mod_checklist'),

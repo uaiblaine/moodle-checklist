@@ -1,84 +1,84 @@
 /* -*-CSS-*- */
 
-ol.checklist {
+:where(.mod_checklist) ol.checklist {
     margin-top: 10px;
     margin-bottom: 0;
 }
-ol.checklist ol.checklist {
+:where(.mod_checklist) ol.checklist ol.checklist {
     margin-top: 0;
 }
 
-ol.checklist li {
+:where(.mod_checklist) ol.checklist li {
     list-style-type: none;
 }
 
-ol.checklist .useritem {
+:where(.mod_checklist) ol.checklist .useritem {
     font-style: italic;
     color: #404090;
 }
 
-ol.checklist .note {
+:where(.mod_checklist) ol.checklist .note {
     font-style: italic;
     color: #a0a0e0;
     padding: 0 0 0 20px;
 }
 
-ol.checklist .itemoptional {
+:where(.mod_checklist) ol.checklist .itemoptional {
     font-style: italic;
 }
 
-ol.checklist .itemheading {
+:where(.mod_checklist) ol.checklist .itemheading {
     font-weight: bold;
 }
 
-ol.checklist .itemblack {
+:where(.mod_checklist) ol.checklist .itemblack {
     color: #000;
 }
 
-ol.checklist .itemblack.itemoptional {
+:where(.mod_checklist) ol.checklist .itemblack.itemoptional {
     color: #a0a0a0;
 }
 
-ol.checklist .itemred {
+:where(.mod_checklist) ol.checklist .itemred {
     color: #f00;
 }
 
-ol.checklist .itemred.itemoptional {
+:where(.mod_checklist) ol.checklist .itemred.itemoptional {
     color: #ffa0a0;
 }
 
-ol.checklist .itemorange {
+:where(.mod_checklist) ol.checklist .itemorange {
     color: #ffba00;
 }
 
-ol.checklist .itemorange.itemoptional {
+:where(.mod_checklist) ol.checklist .itemorange.itemoptional {
     color: #ffdaa0;
 }
 
-ol.checklist .itemgreen {
+:where(.mod_checklist) ol.checklist .itemgreen {
     color: #0f0;
 }
 
-ol.checklist .itemgreen.itemoptional {
+:where(.mod_checklist) ol.checklist .itemgreen.itemoptional {
     color: #a0ffa0;
 }
 
-ol.checklist .itempurple {
+:where(.mod_checklist) ol.checklist .itempurple {
     color: #d000ff;
 }
 
-ol.checklist .itempurple.itemoptional {
+:where(.mod_checklist) ol.checklist .itempurple.itemoptional {
     color: #d0a0ff;
 }
 
-ol.checklist .teachercomment {
+:where(.mod_checklist) ol.checklist .teachercomment {
     color: black;
     background-color: #ffffb0;
     border: solid black 1px;
     margin: 0 0 0 20px;
 }
 
-ol.checklist .studentcomment {
+:where(.mod_checklist) ol.checklist .studentcomment {
     display: inline-block;
     color: black;
     background-color: #dbffb0;
@@ -88,16 +88,16 @@ ol.checklist .studentcomment {
     border-radius: 7px;
 }
 
-ol.checklist .itemauto.itemdisabled {
+:where(.mod_checklist) ol.checklist .itemauto.itemdisabled {
     text-decoration: line-through;
     background-color: #bcc4c4;
 }
 
-ol.checklist .itemauto {
+:where(.mod_checklist) ol.checklist .itemauto {
     background-color: #d6e6e7;
 }
 
-ol.checklist li .itemuserdate {
+:where(.mod_checklist) ol.checklist li .itemuserdate {
     background-color: #b0ffb0;
     position: absolute;
     width: 10em;
@@ -105,7 +105,7 @@ ol.checklist li .itemuserdate {
     z-index: 100;
 }
 
-ol.checklist li .itemteacherdate {
+:where(.mod_checklist) ol.checklist li .itemteacherdate {
     background-color: #b0ffb0;
     position: absolute;
     width: 10em;
@@ -113,7 +113,7 @@ ol.checklist li .itemteacherdate {
     z-index: 100;
 }
 
-ol.checklist li .itemteachername {
+:where(.mod_checklist) ol.checklist li .itemteachername {
     background-color: #b0ffb0;
     position: absolute;
     width: 10em;
@@ -121,83 +121,83 @@ ol.checklist li .itemteachername {
     z-index: 100;
 }
 
-.checklist-itemdue {
+:where(.mod_checklist) .checklist-itemdue {
     font-style: italic;
     color: #095c09;
 }
 
-.checklist-itemoverdue {
+:where(.mod_checklist) .checklist-itemoverdue {
     font-style: italic;
     color: #c71212;
 }
 
-.checklistreport .header {
+:where(.path-mod-checklist) .checklistreport .header {
     background-color: #e1e1df;
 }
 
-.checklistreport .head0 {
+:where(.path-mod-checklist) .checklistreport .head0 {
     font-weight: bold;
 }
 
-.checklistreport .head1 {
+:where(.path-mod-checklist) .checklistreport .head1 {
     font-weight: normal;
 }
 
-.checklistreport .head2 {
+:where(.path-mod-checklist) .checklistreport .head2 {
     font-weight: normal;
     font-style: italic;
 }
 
-.checklistreport .cell.reportheading {
+:where(.path-mod-checklist) .checklistreport .cell.reportheading {
     background-color: black;
 }
 
-.checklistreport .cell.level0 {
+:where(.path-mod-checklist) .checklistreport .cell.level0 {
     background-color: #e7e7e7;
 }
 
-.checklistreport .cell.level1 {
+:where(.path-mod-checklist) .checklistreport .cell.level1 {
     background-color: #c7c7c7;
 }
 
-.checklistreport .cell.level2 {
+:where(.path-mod-checklist) .checklistreport .cell.level2 {
     background-color: #afafaf;
 }
 
-.checklistreport .cell.level0-checked {
+:where(.path-mod-checklist) .checklistreport .cell.level0-checked {
     background-color: #0f0;
 }
 
-.checklistreport .cell.level1-checked {
+:where(.path-mod-checklist) .checklistreport .cell.level1-checked {
     background-color: #00df00;
 }
 
-.checklistreport .cell.level2-checked {
+:where(.path-mod-checklist) .checklistreport .cell.level2-checked {
     background-color: #00bf00;
 }
 
-.checklistreport .cell.level0-unchecked {
+:where(.path-mod-checklist) .checklistreport .cell.level0-unchecked {
     background-color: #f00;
 }
 
-.checklistreport .cell.level1-unchecked {
+:where(.path-mod-checklist) .checklistreport .cell.level1-unchecked {
     background-color: #df0000;
 }
 
-.checklistreport .cell.level2-unchecked {
+:where(.path-mod-checklist) .checklistreport .cell.level2-unchecked {
     background-color: #bf0000;
 }
 
-.checklist_progress_bar {
+:where(.mod_checklist, .path-mod-checklist) .checklist_progress_bar {
     display: flex;
 }
 
-.checklist_progress_heading {
+:where(.mod_checklist, .path-mod-checklist) .checklist_progress_heading {
     display: block;
     width: 150px;
 }
 
-.checklist_progress_outer {
+:where(.mod_checklist, .path-mod-checklist) .checklist_progress_outer {
     border-width: 1px;
     border-style: solid;
     border-color: black;
@@ -210,7 +210,7 @@ ol.checklist li .itemteachername {
     border-radius: 5px;
 }
 
-.checklist_progress_inner {
+:where(.mod_checklist, .path-mod-checklist) .checklist_progress_inner {
     background-color: #229b15;
     background-image: url([[pix:mod_checklist|progress]]);
     height: 100%;
@@ -226,7 +226,7 @@ ol.checklist li .itemteachername {
     border-radius: 2px;
 }
 
-.checklist_progress_anim {
+:where(.mod_checklist, .path-mod-checklist) .checklist_progress_anim {
     background-color: #98c193;
     background-image: url([[pix:mod_checklist|progress-fade]]);
     height: 15px;
@@ -242,26 +242,26 @@ ol.checklist li .itemteachername {
     border-radius: 2px;
 }
 
-.checklistimportexport {
+:where(.path-mod-checklist) .checklistimportexport {
     text-align: right;
     width: 90%;
 }
 
-p.checklistwarning {
+:where(.mod_checklist, .path-mod-checklist) p.checklistwarning {
     margin-top: 1em;
     color: #800000;
     font-weight: bold;
 }
 
-.checklist_progress_percent {
+:where(.mod_checklist, .path-mod-checklist) .checklist_progress_percent {
     padding-left: 0.5em;
 }
 
-.jsenabled #checklistsavechecks {
+.jsenabled :where(.mod_checklist) #checklistsavechecks {
     display: none;
 }
 
-#checklistspinner {
+:where(.mod_checklist) #checklistspinner {
     display: none;
     position: absolute;
     top: 5px;
@@ -271,7 +271,7 @@ p.checklistwarning {
     background-image: url([[pix:i/loading_small]]);
 }
 
-.checklistspinnerstudent {
+:where(.mod_checklist) .checklistspinnerstudent {
     display: none;
     top: 5px;
     margin-left: 5px;
@@ -280,27 +280,27 @@ p.checklistwarning {
     background-image: url([[pix:i/loading_small]]);
 }
 
-.checklistbox {
+:where(.mod_checklist).checklistbox {
     position: relative;
     top: 0;
     left: 0;
 }
 
-ol.checklist label {
+:where(.mod_checklist) ol.checklist label {
     display: inline;
 }
 
-.checklist-extendedit .checklist-edititem {
+:where(.mod_checklist) .checklist-extendedit .checklist-edititem {
     border: 1px solid #ddd;
     padding: 10px 0 5px;
     margin: 5px 0;
 }
-.checklist-extendedit .checklist-edititem label,
-.checklist-extendedit .checklist-edititem input {
+:where(.mod_checklist) .checklist-extendedit .checklist-edititem label,
+:where(.mod_checklist) .checklist-extendedit .checklist-edititem input {
     margin: 0 3px;
 }
 
-.checklist-groupingname {
+:where(.mod_checklist, .path-mod-checklist) .checklist-groupingname {
     color: #ccc;
 }
 

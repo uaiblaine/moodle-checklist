@@ -441,5 +441,81 @@ function xmldb_checklist_upgrade($oldversion = 0) {
         upgrade_mod_savepoint(true, 2022052801, 'checklist');
     }
 
+    if ($oldversion < 2026122501) {
+        // A user has one check per item: merge the ones recorded twice, then let the database refuse new ones.
+        // Both are one step, as a site used between them could record duplicates again.
+        $fromitem = 0;
+        while (($fromitem = \mod_checklist\local\duplicate_checks::merge_batch($fromitem)) !== null) {
+            upgrade_set_timeout();
+        }
+
+        $table = new xmldb_table('checklist_check');
+        $index = new xmldb_index('item_userid', XMLDB_INDEX_UNIQUE, ['item', 'userid']);
+        if (!$dbman->index_exists($table, $index)) {
+            $dbman->add_index($table, $index);
+        }
+
+        // The new index also serves the lookups by item alone.
+        $index = new xmldb_index('item', XMLDB_INDEX_NOTUNIQUE, ['item']);
+        if ($dbman->index_exists($table, $index)) {
+            $dbman->drop_index($table, $index);
+        }
+
+        // Checklist savepoint reached.
+        upgrade_mod_savepoint(true, 2026122501, 'checklist');
+    }
+
+    if ($oldversion < 2026122502) {
+        // Comments left behind by deleted items: with no item they belong to no context, so no privacy request finds them.
+        foreach (['checklist_comment', 'checklist_comment_student'] as $tablename) {
+            $DB->delete_records_select($tablename, 'itemid NOT IN (SELECT id FROM {checklist_item})');
+        }
+
+        // Checklist savepoint reached.
+        upgrade_mod_savepoint(true, 2026122502, 'checklist');
+    }
+
+    if ($oldversion < 2026122503) {
+        // The calendar of the course shows an event to everybody: remove the ones of items that only some users, or
+        // nobody, can see. Later changes to an item keep its event in step.
+        $select = 'eventid > 0 AND (hidden <> 0 OR groupingid <> 0)';
+        $DB->delete_records_select(
+            'event',
+            "modulename = 'checklist' AND id IN (SELECT eventid FROM {checklist_item} WHERE $select)"
+        );
+        $DB->set_field_select('checklist_item', 'eventid', 0, $select);
+
+        // Checklist savepoint reached.
+        upgrade_mod_savepoint(true, 2026122503, 'checklist');
+    }
+
+    if ($oldversion < 2026122504) {
+        // Settings of the old 'My Moodle' overview, which nothing reads any more.
+        foreach (['showmymoodle', 'showcompletemymoodle', 'showupdateablemymoodle'] as $name) {
+            unset_config($name, 'checklist');
+        }
+
+        // Checklist savepoint reached.
+        upgrade_mod_savepoint(true, 2026122504, 'checklist');
+    }
+
+    if ($oldversion < 2026122600) {
+        // Indexes for the privacy provider, which looks for a user in all the checklists.
+        $table = new xmldb_table('checklist_comment');
+        $index = new xmldb_index('userid', XMLDB_INDEX_NOTUNIQUE, ['userid']);
+        if (!$dbman->index_exists($table, $index)) {
+            $dbman->add_index($table, $index);
+        }
+
+        $table = new xmldb_table('checklist_comment_student');
+        $index = new xmldb_index('usermodified', XMLDB_INDEX_NOTUNIQUE, ['usermodified']);
+        if (!$dbman->index_exists($table, $index)) {
+            $dbman->add_index($table, $index);
+        }
+
+        // Checklist savepoint reached.
+        upgrade_mod_savepoint(true, 2026122600, 'checklist');
+    }
+
     return $result;
 }

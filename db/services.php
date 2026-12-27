@@ -32,7 +32,7 @@ $functions = [
         'description' => 'Update a student comment',
         'ajax' => true,
         'type' => 'write',
-        'capabilities' => 'mod/checklist:view, mod/checklist:updateown',
+        'capabilities' => 'mod/checklist:updateown',
     ],
     'mod_checklist_update_item_state' => [
         'classname' => \mod_checklist\external\update_item_state::class,

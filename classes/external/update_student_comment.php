@@ -27,15 +27,15 @@ namespace mod_checklist\external;
 defined('MOODLE_INTERNAL') || die;
 
 global $CFG;
-require_once("$CFG->libdir/externallib.php");
 require_once("$CFG->dirroot/mod/checklist/locallib.php");
 
-use external_api;
-use mod_checklist\local\checklist_comment_student;
-use external_function_parameters;
-use external_single_structure;
-use external_value;
+use checklist_class;
 use context_module;
+use core_external\external_api;
+use core_external\external_function_parameters;
+use core_external\external_single_structure;
+use core_external\external_value;
+use mod_checklist\local\checklist_comment_student;
 use mod_checklist\local\checklist_item;
 use moodle_exception;
 
@@ -64,10 +64,11 @@ class update_student_comment extends external_api {
 
     /**
      * Update or create a student comment for a checklist item.
+     * The item is a shared one that the student is shown, or one of their own.
      * @param array $params array with comment data.
-     * @return string welcome message
+     * @return bool true if the comment was saved
      */
-    public static function execute(array $params): string {
+    public static function execute(array $params): bool {
         global $USER, $DB;
         $params = self::validate_parameters(self::execute_parameters(), ['comment' => $params]);
         $commentdata = $params['comment'];
@@ -80,8 +81,14 @@ class update_student_comment extends external_api {
         }
         // Validate that this checklist item exists and belongs to the checklist with the given 'cmid'.
         $checklistitem = checklist_item::fetch(['checklist' => $cm->instance, 'id' => $commentdata['checklistitemid']]);
-        if (!$checklistitem) {
-            throw new moodle_exception(get_string('errorchecklistitemnotvalid', 'mod_checklist'));
+        if ($checklistitem && $checklistitem->userid) {
+            $canuseitem = ($checklistitem->userid == $USER->id);
+        } else {
+            $groupings = checklist_class::get_user_groupings($USER->id, $cm->course);
+            $canuseitem = $checklistitem && $checklistitem->is_shown($groupings);
+        }
+        if (!$canuseitem) {
+            throw new moodle_exception('errorchecklistitemnotvalid', 'mod_checklist');
         }
 
         $eventdata = [];

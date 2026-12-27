@@ -17,6 +17,7 @@ Feature: A teacher can link a checklist item to a course
       | student1 | C1     | student        |
       | teacher1 | C2     | editingteacher |
       | student1 | C2     | student        |
+      | teacher1 | C3     | editingteacher |
     And the following config values are set as admin:
       | linkcourses      | 1 | mod_checklist |
       | enablecompletion | 1 |               |

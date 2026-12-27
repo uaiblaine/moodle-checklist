@@ -135,13 +135,28 @@ class mod_checklist_mod_form extends moodleform_mod {
         // Set up the completion checkboxes which aren't part of standard data.
         // We also make the default value (if you turn on the checkbox) for those
         // numbers to be 1, this will not apply unless checkbox is ticked.
-        $defaultvalues['completionpercentenabled'] = !empty($defaultvalues['completionpercent']) ? 1 : 0;
-        if (empty($defaultvalues['completionpercent'])) {
-            $defaultvalues['completionpercent'] = 100;
+        $suffix = $this->get_completion_suffix();
+        $defaultvalues['completionpercentenabled' . $suffix] = !empty($defaultvalues['completionpercent' . $suffix]) ? 1 : 0;
+        if (empty($defaultvalues['completionpercent' . $suffix])) {
+            $defaultvalues['completionpercent' . $suffix] = 100;
         }
-        if (empty($defaultvalues['completionpercenttype'])) {
-            $defaultvalues['completionpercenttype'] = 'percent';
+        if (empty($defaultvalues['completionpercenttype' . $suffix])) {
+            $defaultvalues['completionpercenttype' . $suffix] = 'percent';
         }
+    }
+
+    /**
+     * Get the suffix of the completion fields, which is not empty on the default activity completion page
+     * @return string
+     */
+    private function get_completion_suffix() {
+        global $CFG;
+
+        // Changes for Moodle 4.3 - MDL-78516.
+        if ($CFG->branch < 403) {
+            return '';
+        }
+        return $this->get_suffix();
     }
 
     /**
@@ -150,16 +165,8 @@ class mod_checklist_mod_form extends moodleform_mod {
      * @throws coding_exception
      */
     public function add_completion_rules() {
-        global $CFG;
-
         $mform = $this->_form;
-
-        // Changes for Moodle 4.3 - MDL-78516.
-        if ($CFG->branch < 403) {
-            $suffix = '';
-        } else {
-            $suffix = $this->get_suffix();
-        }
+        $suffix = $this->get_completion_suffix();
 
         $group = [];
         $group[] = $mform->createElement(
@@ -184,8 +191,8 @@ class mod_checklist_mod_form extends moodleform_mod {
             [' '],
             false
         );
-        $mform->disabledIf('completionpercent' . $suffix, 'completionpercentenabled', 'notchecked');
-        $mform->disabledIf('completionpercenttype' . $suffix, 'completionpercentenabled', 'notchecked');
+        $mform->disabledIf('completionpercent' . $suffix, 'completionpercentenabled' . $suffix, 'notchecked');
+        $mform->disabledIf('completionpercenttype' . $suffix, 'completionpercentenabled' . $suffix, 'notchecked');
         $mform->addHelpButton('completionpercentgroup' . $suffix, 'completionpercentgroup', 'mod_checklist');
 
         return ['completionpercentgroup' . $suffix];
@@ -197,25 +204,24 @@ class mod_checklist_mod_form extends moodleform_mod {
      * @return bool
      */
     public function completion_rule_enabled($data) {
-        return (!empty($data['completionpercentenabled']) && $data['completionpercent'] != 0);
+        $suffix = $this->get_completion_suffix();
+        return (!empty($data['completionpercentenabled' . $suffix]) && $data['completionpercent' . $suffix] != 0);
     }
 
     /**
-     * Get the form data
-     * @return false|object
+     * Process the form data, also when the default activity completion page saves it
+     * @param stdClass $data
      */
-    public function get_data() {
-        $data = parent::get_data();
-        if (!$data) {
-            return false;
-        }
+    public function data_postprocessing($data) {
+        parent::data_postprocessing($data);
+        $suffix = $this->get_completion_suffix();
         // Turn off completion settings if the checkboxes aren't ticked.
-        if (isset($data->completionpercent)) {
-            $autocompletion = !empty($data->completion) && $data->completion == COMPLETION_TRACKING_AUTOMATIC;
-            if (empty($data->completionpercentenabled) || !$autocompletion) {
-                $data->completionpercent = 0;
+        if (isset($data->{'completionpercent' . $suffix})) {
+            $completion = $data->{'completion' . $suffix} ?? null;
+            $autocompletion = !empty($completion) && $completion == COMPLETION_TRACKING_AUTOMATIC;
+            if (empty($data->{'completionpercentenabled' . $suffix}) || !$autocompletion) {
+                $data->{'completionpercent' . $suffix} = 0;
             }
         }
-        return $data;
     }
 }

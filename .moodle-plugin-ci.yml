@@ -1,0 +1,13 @@
+filter:
+  notPaths:
+    - node_modules
+    - vendor
+
+# The Moodle App templates are Ionic markup with <% %> delimiters, which the Mustache linter cannot read
+# (upstream's MUSTACHE_IGNORE_NAMES). A command's own filter replaces the global one, hence notPaths again.
+filter-mustache:
+  notPaths:
+    - node_modules
+    - vendor
+  notNames:
+    - 'mobile_view_checklist_*.mustache'

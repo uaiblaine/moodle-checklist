@@ -22,6 +22,7 @@
  */
 
 use mod_checklist\local\checklist_check;
+use mod_checklist\local\checklist_item;
 
 defined('MOODLE_INTERNAL') || die();
 global $CFG;
@@ -54,7 +55,8 @@ function checklist_completion_update_checks($userid, $itemchecks, $newstate) {
             $check = new checklist_check(['item' => $itemcheck->itemid, 'userid' => $userid], false);
         }
         if ($itemcheck->teacheredit == CHECKLIST_MARKING_TEACHER) {
-            if ($check->is_checked_teacher() != $newstate) {
+            // A mark is only ever added here: it may be a teacher's own, so it stays if the activity is no longer complete.
+            if ($newstate && !$check->is_checked_teacher()) {
                 $check->set_teachermark(CHECKLIST_TEACHERMARK_YES, null);
                 $check->save();
                 $updatechecklists[] = $itemcheck->checklist;
@@ -185,6 +187,10 @@ function checklist_completion_autoupdate($cmid, $userid, $newstate) {
  */
 function checklist_course_completion_autoupdate($courseid, $userid) {
     global $DB;
+
+    if (!checklist_item::is_tracked_course($courseid)) {
+        return;
+    }
 
     $sql = "SELECT i.id AS itemid, i.checklist, cl.teacheredit, ck.*, cl.course
               FROM {checklist_item} i

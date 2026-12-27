@@ -166,13 +166,14 @@ const sendBatchUpdate = (cmid, unload) => {
         return;
     }
 
-    let params = [];
+    // Send everything, including the sesskey, in the body of the request.
+    let params = new URLSearchParams();
     for (let i = 0; i < updateList.length; i++) {
-        params.push('items[' + updateList[i].itemid + ']=' + (updateList[i].state ? 1 : 0));
+        params.append('items[' + updateList[i].itemid + ']', updateList[i].state ? 1 : 0);
     }
-    params.push('sesskey=' + sesskey);
-    params.push('id=' + cmid);
-    let url = M.cfg.wwwroot + '/mod/checklist/updatechecks.php?' + params.join('&');
+    params.append('sesskey', sesskey);
+    params.append('id', cmid);
+    let url = M.cfg.wwwroot + '/mod/checklist/updatechecks.php';
 
     updateList = [];
 
@@ -181,6 +182,7 @@ const sendBatchUpdate = (cmid, unload) => {
             type: "POST",
             async: true,
             url: url,
+            data: params.toString(),
         }).then((data) => {
             hideSpinner(cmid);
             if (data !== 'OK') {
@@ -189,7 +191,7 @@ const sendBatchUpdate = (cmid, unload) => {
             return null;
         }).fail(Notification.exception);
     } else {
-        navigator.sendBeacon(url);
+        navigator.sendBeacon(url, params);
     }
 };
 

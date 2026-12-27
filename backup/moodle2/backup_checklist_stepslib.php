@@ -55,7 +55,7 @@ class backup_checklist_activity_structure_step extends backup_activity_structure
             ['id'],
             [
                                               'userid', 'displaytext', 'position', 'indent',
-                                              'itemoptional', 'duetime', 'colour', 'moduleid', 'hidden',
+                                              'itemoptional', 'duetime', 'colour', 'moduleid', 'hidden', 'groupingid',
                                               'linkcourseid', 'linkurl', 'openlinkinnewwindow',
             ]
         );
@@ -77,6 +77,11 @@ class backup_checklist_activity_structure_step extends backup_activity_structure
             'usermodified', 'text', 'timecreated', 'timemodified',
         ]);
 
+        $compnotifications = new backup_nested_element('compnotifications');
+        $compnotification = new backup_nested_element('compnotification', ['id'], [
+            'userid', 'iscomplete', 'timenotified',
+        ]);
+
         // Build the tree.
         $checklist->add_child($items);
         $items->add_child($item);
@@ -90,6 +95,9 @@ class backup_checklist_activity_structure_step extends backup_activity_structure
         $item->add_child($studentcomments);
         $studentcomments->add_child($studentcomment);
 
+        $checklist->add_child($compnotifications);
+        $compnotifications->add_child($compnotification);
+
         // Define sources.
         $checklist->set_source_table('checklist', ['id' => backup::VAR_ACTIVITYID]);
 
@@ -98,6 +106,7 @@ class backup_checklist_activity_structure_step extends backup_activity_structure
             $check->set_source_table('checklist_check', ['item' => backup::VAR_PARENTID]);
             $comment->set_source_table('checklist_comment', ['itemid' => backup::VAR_PARENTID]);
             $studentcomment->set_source_table('checklist_comment_student', ['itemid' => backup::VAR_PARENTID]);
+            $compnotification->set_source_table('checklist_comp_notification', ['checklistid' => backup::VAR_PARENTID]);
         } else {
             $item->set_source_sql(
                 'SELECT * FROM {checklist_item} WHERE userid = 0 AND checklist = ?',
@@ -108,11 +117,13 @@ class backup_checklist_activity_structure_step extends backup_activity_structure
         // Define id annotations.
         $item->annotate_ids('user', 'userid');
         $item->annotate_ids('course_modules', 'moduleid');
+        $item->annotate_ids('grouping', 'groupingid');
         $check->annotate_ids('user', 'userid');
         $check->annotate_ids('user', 'teacherid');
         $comment->annotate_ids('user', 'userid');
         $comment->annotate_ids('user', 'commentby');
         $studentcomment->annotate_ids('user', 'usermodified');
+        $compnotification->annotate_ids('user', 'userid');
 
         // Define file annotations.
 

@@ -196,7 +196,8 @@ function checklist_delete_instance($id) {
         $checklist->duedatesoncalendar = false;
         $course = $DB->get_record('course', ['id' => $checklist->course]);
         $cm = get_coursemodule_from_instance('checklist', $checklist->id, $course->id);
-        if ($cm) { // Should not be false, but check, just in case...
+        if ($cm) {
+            // Should not be false, but check, just in case...
             $chk = new checklist_class($cm->id, 0, $checklist, $cm, $course);
             $chk->setallevents();
         }
@@ -225,11 +226,15 @@ function checklist_update_all_grades() {
     global $DB;
 
     \mod_checklist\local\previous_completions::set_bulk_update(true);
-    $checklists = $DB->get_recordset('checklist');
-    foreach ($checklists as $checklist) {
-        checklist_update_grades($checklist);
+    try {
+        $checklists = $DB->get_recordset('checklist');
+        foreach ($checklists as $checklist) {
+            checklist_update_grades($checklist);
+        }
+        $checklists->close();
+    } finally {
+        \mod_checklist\local\previous_completions::set_bulk_update(false);
     }
-    \mod_checklist\local\previous_completions::set_bulk_update(false);
 }
 
 /**
@@ -246,11 +251,9 @@ function checklist_update_grades($checklist, $userid = 0) {
         'itemoptional' => CHECKLIST_OPTIONAL_NO,
         'hidden' => CHECKLIST_HIDDEN_NO,
     ];
+    // There may be no items left: users who were graded before still need their grade and completion updating.
     $items = \mod_checklist\local\checklist_item::fetch_all($params);
 
-    if (!$items) {
-        return;
-    }
     if (!$course = $DB->get_record('course', ['id' => $checklist->course])) {
         return;
     }
@@ -260,12 +263,22 @@ function checklist_update_grades($checklist, $userid = 0) {
     $context = context_module::instance($cm->id);
 
     $checkgroupings = false; // Don't check items against groupings unless we really have to.
-    $groupings = checklist_class::get_course_groupings($course->id);
     foreach ($items as $item) {
-        if ($item->groupingid && isset($groupings[$item->groupingid])) {
+        if (!$item->is_shown_to_everyone()) {
             $checkgroupings = true;
             break;
         }
+    }
+
+    if (class_exists('\core_user\fields')) {
+        $namesql = \core_user\fields::for_name()->get_sql('u', true);
+    } else {
+        $namesql = (object)[
+            'selects' => ',' . get_all_user_name_fields(true, 'u'),
+            'joins' => '',
+            'params' => [],
+            'mappings' => [],
+        ];
     }
 
     if ($checklist->teacheredit == CHECKLIST_MARKING_STUDENT) {
@@ -278,21 +291,21 @@ function checklist_update_grades($checklist, $userid = 0) {
 
     if ($checkgroupings) {
         if ($userid) {
-            $users = $DB->get_records('user', ['id' => $userid], null, 'id, firstname, lastname');
+            $users = $DB->get_records_sql("SELECT u.id {$namesql->selects} FROM {user} u WHERE u.id = ?", [$userid]);
         } else {
             if (get_config('mod_checklist', 'onlyenrolled')) {
                 $users = get_enrolled_users(
                     $context,
                     'mod/checklist:updateown',
                     0,
-                    'u.id, u.firstname, u.lastname',
+                    'u.id' . $namesql->selects,
                     null,
                     0,
                     0,
                     true
                 );
             } else {
-                $users = get_users_by_capability($context, 'mod/checklist:updateown', 'u.id, u.firstname, u.lastname');
+                $users = get_users_by_capability($context, 'mod/checklist:updateown', 'u.id' . $namesql->selects);
             }
             if (!$users) {
                 return;
@@ -308,19 +321,20 @@ function checklist_update_grades($checklist, $userid = 0) {
             $total = 0;
             $itemlist = [];
             foreach ($items as $item) {
-                if ($item->groupingid) {
-                    if (!in_array($item->groupingid, $groupings)) {
-                        continue;
-                    }
+                if (!$item->is_shown($groupings)) {
+                    continue;
                 }
                 $itemlist[] = $item->id;
                 $total++;
             }
             $itemlist = implode(',', $itemlist);
 
-            if (!$total) { // No items - set score to 0.
+            if (!$total) {
+                // No items - set score to 0.
                 $ugrade = new stdClass();
                 $ugrade->userid = $uid;
+                $ugrade->checked = 0;
+                $ugrade->total = 0;
                 $ugrade->rawgrade = 0;
                 $ugrade->date = time();
             } else {
@@ -338,8 +352,10 @@ function checklist_update_grades($checklist, $userid = 0) {
                 $ugrade->userid = $uid;
             }
 
-            $ugrade->firstname = $user->firstname;
-            $ugrade->lastname = $user->lastname;
+            unset($user->id);
+            foreach ((array)$user as $namefield => $value) {
+                $ugrade->$namefield = $value;
+            }
 
             $grades[$uid] = $ugrade;
         }
@@ -373,31 +389,31 @@ function checklist_update_grades($checklist, $userid = 0) {
         $total = count($items);
 
         [$usql, $uparams] = $DB->get_in_or_equal($users, SQL_PARAMS_NAMED);
-        [$isql, $iparams] = $DB->get_in_or_equal(array_keys($items), SQL_PARAMS_NAMED);
+        // With no items this is 'IS NULL', which matches no checkmark.
+        [$isql, $iparams] = $DB->get_in_or_equal(array_keys($items), SQL_PARAMS_NAMED, 'param', true, null);
 
-        if (class_exists('\core_user\fields')) {
-            $namesql = \core_user\fields::for_name()->get_sql('u', true);
-        } else {
-            $namesql = (object)[
-                'selects' => ',' . get_all_user_name_fields(true, 'u'),
-                'joins' => '',
-                'params' => [],
-                'mappings' => [],
-            ];
-        }
-
+        // Include the users who no longer have any checkmarks, as long as they had a result before. Users who have never
+        // touched the checklist stay without a grade.
         $sql = "
              SELECT u.id AS userid, SUM(CASE WHEN $where THEN 1 ELSE 0 END) AS checked, :total AS total $date
                     {$namesql->selects}
                FROM {user} u
-          LEFT JOIN {checklist_check} c ON u.id = c.userid
+          LEFT JOIN {checklist_check} c ON u.id = c.userid AND c.item $isql
+          LEFT JOIN {checklist_comp_notification} n ON n.userid = u.id AND n.checklistid = :checklistid
                     {$namesql->joins}
               WHERE u.id $usql
-                AND c.item $isql
+                AND (c.id IS NOT NULL OR n.id IS NOT NULL OR EXISTS (
+                     SELECT 1
+                       FROM {grade_items} gi
+                       JOIN {grade_grades} gg ON gg.itemid = gi.id
+                      WHERE gi.courseid = :courseid AND gi.itemtype = 'mod' AND gi.itemmodule = 'checklist'
+                        AND gi.iteminstance = :instance AND gg.userid = u.id AND gg.rawgrade IS NOT NULL
+                    ))
            GROUP BY u.id {$namesql->selects}
         ";
 
-        $params = array_merge(['total' => $total], $uparams, $iparams, $namesql->params);
+        $params = ['total' => $total, 'checklistid' => $checklist->id, 'courseid' => $course->id, 'instance' => $checklist->id];
+        $params = array_merge($params, $uparams, $iparams, $namesql->params);
         $grades = $DB->get_records_sql($sql, $params);
     }
 
@@ -420,6 +436,8 @@ function checklist_update_grades($checklist, $userid = 0) {
                     if (!isset($context)) {
                         $context = context_module::instance($cm->id);
                     }
+
+                    $suspended = $suspended ?? get_suspended_userids($context);
 
                     // Prepare email content.
                     $details = new stdClass();
@@ -459,9 +477,15 @@ function checklist_update_grades($checklist, $userid = 0) {
                                 '',
                                 '',
                                 '',
-                                $groups
+                                $groups,
+                                '',
+                                null,
+                                null,
+                                $groups === -1
                             )
                         ) {
+                            // Users keep their role, and so the capability, while their enrolment is suspended.
+                            $recipients = array_diff_key($recipients, $suspended);
                             foreach ($recipients as $recipient) {
                                 email_to_user($recipient, $grade, $subj, $content, '', '', '', false);
                             }
@@ -476,8 +500,10 @@ function checklist_update_grades($checklist, $userid = 0) {
                         $content = get_string('emailoncompletebodyown', 'checklist', $details);
                         $content .= new moodle_url('/mod/checklist/view.php', ['id' => $cm->id]);
 
-                        $recipientstudent = $DB->get_record('user', ['id' => $grade->userid]);
-                        email_to_user($recipientstudent, $grade, $subj, $content, '', '', '', false);
+                        if (!isset($suspended[$grade->userid])) {
+                            $recipientstudent = $DB->get_record('user', ['id' => $grade->userid]);
+                            email_to_user($recipientstudent, $grade, $subj, $content, '', '', '', false);
+                        }
                     }
                 }
             }
@@ -646,110 +672,10 @@ function checklist_print_recent_activity($course, $isteacher, $timestart) {
 }
 
 /**
- * Print an overview of the checklist
- * @param array $courses
- * @param array $htmlarray
- */
-function checklist_print_overview($courses, &$htmlarray) {
-    global $USER, $CFG, $DB;
-
-    $config = get_config('checklist');
-    if (isset($config->showmymoodle) && !$config->showmymoodle) {
-        return; // Disabled via global config.
-    }
-    if (!isset($config->showcompletemymoodle)) {
-        $config->showcompletemymoodle = 1;
-    }
-    if (!isset($config->showupdateablemymoodle)) {
-        $config->showupdateablemymoodle = 1;
-    }
-    if (empty($courses) || !is_array($courses) || count($courses) == 0) {
-        return;
-    }
-
-    if (!$checklists = get_all_instances_in_courses('checklist', $courses)) {
-        return;
-    }
-
-    $strchecklist = get_string('modulename', 'checklist');
-
-    foreach ($checklists as $checklist) {
-        $showall = true;
-        $context = context_module::instance($checklist->coursemodule);
-
-        // If only the student is responsible for updating the checklist.
-        if ($checklist->teacheredit == CHECKLIST_MARKING_STUDENT) {
-            if ($showall = !has_capability('mod/checklist:updateown', $context, null, false)) {
-                if ($config->showupdateablemymoodle) {
-                    continue;
-                }
-            }
-        } else { // If the teacher is involved with updating the checklist.
-            if ($config->showupdateablemymoodle) {
-                continue;
-            }
-        }
-
-        $progressbar = checklist_class::print_user_progressbar(
-            $checklist->id,
-            $USER->id,
-            '270px',
-            true,
-            true,
-            !$config->showcompletemymoodle
-        );
-        if (empty($progressbar)) {
-            continue;
-        }
-
-        if ($showall) { // Show all items whether or not they are checked off (as this user is unable to check them off).
-            $groupingsql = checklist_class::get_grouping_sql($USER->id, $checklist->course);
-            $dateitems = $DB->get_records_select(
-                'checklist_item',
-                "checklist = ? AND duetime > 0 AND $groupingsql",
-                [$checklist->id],
-                'duetime'
-            );
-        } else { // Show only items that have not been checked off.
-            $groupingsql = checklist_class::get_grouping_sql($USER->id, $checklist->course, 'i.');
-            $dateitems = $DB->get_records_sql("SELECT i.* FROM {checklist_item} i
-                                                 JOIN {checklist_check} c ON c.item = i.id
-                                                WHERE i.checklist = ? AND i.duetime > 0 AND c.userid = ? AND usertimestamp = 0
-                                                  AND $groupingsql
-                                                ORDER BY i.duetime", [$checklist->id, $USER->id]);
-        }
-
-        $str = '<div class="checklist overview"><div class="name">' . $strchecklist . ': ' .
-            '<a title="' . $strchecklist . '" href="' . $CFG->wwwroot . '/mod/checklist/view.php?id=' .
-            $checklist->coursemodule . '">' .
-            $checklist->name . '</a></div>';
-        $str .= '<div class="info">' . $progressbar . '</div>';
-        foreach ($dateitems as $item) {
-            $str .= '<div class="info">' . format_string($item->displaytext) . ': ';
-            if ($item->duetime > time()) {
-                $str .= '<span class="itemdue">';
-            } else {
-                $str .= '<span class="itemoverdue">';
-            }
-            $str .= date('j M Y', $item->duetime) . '</span></div>';
-        }
-        $str .= '</div>';
-        if (empty($htmlarray[$checklist->course]['checklist'])) {
-            $htmlarray[$checklist->course]['checklist'] = $str;
-        } else {
-            $htmlarray[$checklist->course]['checklist'] .= $str;
-        }
-    }
-}
-
-/**
- * Must return an array of user records (all data) who are participants
- * for a given instance of newmodule. Must include every user involved
- * in the instance, independient of his role (student, teacher, admin...)
- * See other modules as example.
+ * Return the ids of the users who own an item of, or have a check mark in, one checklist.
  *
  * @param int $checklistid ID of an instance of this module
- * @return mixed boolean/array of students
+ * @return array Records holding only the user id, keyed by it
  */
 function checklist_get_participants($checklistid) {
     global $DB;
@@ -772,10 +698,8 @@ function checklist_get_participants($checklistid) {
 }
 
 /**
- * This function returns if a scale is being used by one checklist
- * if it has support for grading and scales. Commented code should be
- * modified if necessary. See forum, glossary or journal modules
- * as reference.
+ * This function returns if a scale is being used by one checklist.
+ * Always false: the checklist does not grade with scales.
  *
  * @param int $checklistid ID of an instance of this module
  * @param int $scaleid
@@ -869,6 +793,7 @@ function checklist_reset_userdata($data) {
     $itemids = array_keys($items);
     $DB->delete_records_list('checklist_check', 'item', $itemids);
     $DB->delete_records_list('checklist_comment', 'itemid', $itemids);
+    $DB->delete_records_list('checklist_comment_student', 'itemid', $itemids);
 
     $sql = "checklist $csql AND userid <> 0";
     $DB->delete_records_select('checklist_item', $sql, $cparams);

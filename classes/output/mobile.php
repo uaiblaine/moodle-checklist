@@ -44,7 +44,9 @@ class mobile {
             require_capability('mod/checklist:updateown', $context);
         }
 
-        $checklist = new \checklist_class($cm->id, $USER->id, null, $cm);
+        // As in view.php, a user without their own checklist gets a preview, with the items of all the groupings.
+        $userid = has_capability('mod/checklist:updateown', $context) ? $USER->id : 0;
+        $checklist = new \checklist_class($cm->id, $userid, null, $cm);
         $data = $checklist->get_items_for_template();
 
         return [
@@ -55,8 +57,43 @@ class mobile {
                 ],
             ],
             'javascript' => file_get_contents($CFG->dirroot . '/mod/checklist/mobileapp/mobile.js'),
-            'otherdata' => [],
+            'otherdata' => self::get_user_texts($data),
             'files' => [],
+        ];
+    }
+
+    /**
+     * Get everything on the page that was written by a user.
+     * The app compiles the page as an Angular template, where a text could be read as an expression, so the templates do
+     * not print any of these: they refer to them as CONTENT_OTHERDATA.intro and CONTENT_OTHERDATA.items[itemid].
+     *
+     * @param object $data from {@see \checklist_class::get_items_for_template()}
+     * @return string[] JSON encoded, the app decodes each value
+     */
+    private static function get_user_texts($data) {
+        $items = [];
+        foreach ($data->items as $item) {
+            $texts = [
+                'text' => $item->text,
+                'url' => $item->url ? $item->url->out(false) : '',
+            ];
+            if (!empty($item->comment)) {
+                $texts['comment'] = [
+                    'text' => $item->comment->text,
+                    'commentbyname' => $item->comment->commentbyname ?? '',
+                ];
+            }
+            if (!empty($item->studentcomment)) {
+                $texts['studentcomment'] = [
+                    'text' => $item->studentcomment->text,
+                    'studentname' => $item->studentcomment->studentname,
+                ];
+            }
+            $items[$item->itemid] = $texts;
+        }
+        return [
+            'intro' => json_encode(['text' => $data->intro], JSON_INVALID_UTF8_SUBSTITUTE),
+            'items' => json_encode((object)$items, JSON_INVALID_UTF8_SUBSTITUTE),
         ];
     }
 }

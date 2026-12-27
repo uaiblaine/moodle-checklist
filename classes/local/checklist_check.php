@@ -151,11 +151,34 @@ class checklist_check extends data_object {
 
     /**
      * Insert a new record
+     * If another request has inserted the record for this item and user in the meantime, then update that one instead
+     * (the database drivers undo only the failed statement, so this is safe inside a transaction).
      * @return false|int
      */
     public function insert() {
+        global $DB;
         $this->check_fields_valid();
-        return parent::insert();
+        try {
+            return parent::insert();
+        } catch (\dml_write_exception $e) {
+            $stored = $DB->get_record('checklist_check', ['item' => $this->item, 'userid' => $this->userid]);
+            if (!$stored) {
+                throw $e;
+            }
+        }
+
+        // Keep what the other request stored, unless this one has set it.
+        if (!$this->usertimestamp) {
+            $this->usertimestamp = $stored->usertimestamp;
+        }
+        if (!$this->teachertimestamp) {
+            $this->teachermark = $stored->teachermark;
+            $this->teachertimestamp = $stored->teachertimestamp;
+            $this->teacherid = $stored->teacherid;
+        }
+        $this->id = $stored->id;
+        $this->update();
+        return $this->id;
     }
 
     /**

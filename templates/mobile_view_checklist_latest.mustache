@@ -20,7 +20,11 @@
     Display the checklist activity in the mobile app
 
     Context variables required for this template:
-    * intro, cmid, courseid, items
+    * cmid, courseid, items
+
+    Do not print here anything that a user has written (the intro, the texts and names of the items and comments, the
+    links): the app compiles this file as an Angular template. Those are read from CONTENT_OTHERDATA, filled in by
+    mod_checklist\output\mobile.
 
     Example context (json):
     {
@@ -67,7 +71,7 @@
 }}
 {{=<% %>=}}
 <div class="list-item-limited-width">
-    <core-course-module-info [module]="module" description="<% intro %>" component="mod_checklist" componentId="<% cmid %>"
+    <core-course-module-info [module]="module" [description]="CONTENT_OTHERDATA.intro.text" component="mod_checklist" componentId="<% cmid %>"
         [courseId]="courseId">
     </core-course-module-info>
 
@@ -95,9 +99,9 @@
                     <%#showitemmark%>
                     <img class="checklist-teachermark" src="<% teachermarkimage %>" alt="<% teachermarktext %>" core-external-content>
                     <%/showitemmark%>
-                    <span><% text %></span>
+                    <span>{{ CONTENT_OTHERDATA.items['<% itemid %>'].text }}</span>
                     <%#url%>
-                    <ion-button fill="clear" href="<% url %>" core-link class="checklist-url-button" [showBrowserWarning]="false"
+                    <ion-button fill="clear" [attr.href]="CONTENT_OTHERDATA.items['<% itemid %>'].url" core-link class="checklist-url-button" [showBrowserWarning]="false"
                         [attr.aria-label]="'plugin.mod_checklist.linktourl' | translate" >
                         <ion-icon name="fas-up-right-from-square" slot="icon-only" aria-hidden="true"></ion-icon>
                     </ion-button>
@@ -111,15 +115,15 @@
                 <%#comment%>
                 <p class="checklist-comment checklist-teachercomment">
                     <%#commentbyurl%>
-                    <a href="<% commentbyurl %>" core-link [capture]="true"><% commentbyname %></a>:
+                    <a href="<% commentbyurl %>" core-link [capture]="true">{{ CONTENT_OTHERDATA.items['<% itemid %>'].comment.commentbyname }}</a>:
                     <%/commentbyurl%>
-                    <% text %>
+                    {{ CONTENT_OTHERDATA.items['<% itemid %>'].comment.text }}
                 </p>
                 <%/comment%>
                 <%#studentcomment%>
                 <p class="checklist-comment checklist-studentcomment">
-                    <a href="<% studenturl %>" core-link [capture]="true"><% studentname %></a>:
-                    <% text %>
+                    <a href="<% studenturl %>" core-link [capture]="true">{{ CONTENT_OTHERDATA.items['<% itemid %>'].studentcomment.studentname }}</a>:
+                    {{ CONTENT_OTHERDATA.items['<% itemid %>'].studentcomment.text }}
                 </p>
                 <%/studentcomment%>
             </ng-template>

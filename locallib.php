@@ -48,6 +48,11 @@ define("CHECKLIST_HIDDEN_MANUAL", 1);
 /** Item is linked to a hidden activity */
 define("CHECKLIST_HIDDEN_BYMODULE", 2);
 
+/** Number of users on each page of the report */
+define("CHECKLIST_PERPAGE", 30);
+/** Maximum number of users on each page of the report */
+define("CHECKLIST_MAX_PERPAGE", 100);
+
 /**
  * Class checklist_class
  */
@@ -85,6 +90,8 @@ class checklist_class {
 
     /** @var bool */
     protected $canlinkcourses;
+    /** @var string[]|null the courses items can be linked to, once they have been needed */
+    protected $linkablecourses = null;
 
     /**
      * Class constructor
@@ -226,6 +233,8 @@ class checklist_class {
 
     /**
      * Get the items to output in a template.
+     * The texts are plain, as written by the users: the template that prints them has to escape them, and one that is
+     * compiled again by its reader must not print them at all {@see \mod_checklist\output\mobile}.
      * @return object
      */
     public function get_items_for_template() {
@@ -281,7 +290,7 @@ class checklist_class {
         }
         $isoverrideauto = ($this->checklist->autoupdate != CHECKLIST_AUTOUPDATE_YES);
 
-        // TODO Allow adding/editing items, adding/editing comments.
+        // The app only ticks items: adding or editing items and comments is done on the site.
 
         $data = (object)[
             'intro' => $checklist->intro,
@@ -317,7 +326,7 @@ class checklist_class {
         }
 
         foreach ($this->items as $item) {
-            if ($item->hidden) {
+            if (!$item->is_shown($this->groupings)) {
                 continue;
             }
             $disabled = false;
@@ -329,7 +338,7 @@ class checklist_class {
                 'itemid' => $item->id,
                 'text' => $item->displaytext,
                 'indent' => $item->indent,
-                'colour' => $item->colour,
+                'colour' => in_array($item->colour, ['red', 'orange', 'green', 'purple']) ? $item->colour : 'black',
                 'duetime' => $item->duetime ? $item->duetime : false,
                 'showitemmark' => $data->showteachermark && !$item->is_heading(),
                 'showitemcheckbox' => $data->showcheckbox && !$item->is_heading(),
@@ -348,7 +357,7 @@ class checklist_class {
                 if ($comment) {
                     $itemfortemplate->comment = (object)[
                         'commentby' => $comment->commentby,
-                        'text' => s($comment->text),
+                        'text' => $comment->text,
                     ];
                     if ($comment->commentby) {
                         $itemfortemplate->comment->commentbyurl = $comment->get_commentby_url();
@@ -363,7 +372,7 @@ class checklist_class {
                 if ($this->userid && $studentcomment) {
                     $currentuser = $DB->get_record('user', ['id' => $this->userid], '*', MUST_EXIST);
                     $itemfortemplate->studentcomment = (object)[
-                        'text' => s($studentcomment->get('text')),
+                        'text' => $studentcomment->get('text'),
                         'studentid' => $this->userid,
                         'studenturl' => new moodle_url(
                             '/user/view.php',
@@ -526,6 +535,7 @@ class checklist_class {
                     if ($item->displaytext != $modname) {
                         $this->updateitem($item->id, $modname, false, null, null, null, false, true);
                     }
+                    $shownbefore = $item->is_shown_to_everyone();
                     if (($item->hidden == CHECKLIST_HIDDEN_BYMODULE) && $mods->get_cm($cmid)->visible) {
                         // Course module was hidden and now is not.
                         $item->hidden = CHECKLIST_HIDDEN_NO;
@@ -551,6 +561,10 @@ class checklist_class {
                         $upd->groupingid = 0;
                         $DB->update_record('checklist_item', $upd);
                         $changes = true;
+                    }
+
+                    if ($this->checklist->duedatesoncalendar && $shownbefore != $item->is_shown_to_everyone()) {
+                        $this->setevent($item, true);
                     }
                 } else {
                     $hidden = $mods->get_cm($cmid)->visible ? CHECKLIST_HIDDEN_NO : CHECKLIST_HIDDEN_BYMODULE;
@@ -799,7 +813,8 @@ class checklist_class {
         } else if ($this->canpreview()) {
             $currenttab = 'preview';
         } else {
-            if ($this->canviewreports()) { // No editing, but can view reports.
+            if ($this->canviewreports()) {
+                // No editing, but can view reports.
                 redirect(new moodle_url('/mod/checklist/report.php', ['id' => $this->cm->id]));
             } else {
                 $output = $this->view_header();
@@ -1029,7 +1044,8 @@ class checklist_class {
             );
         }
 
-        if (count($row) > 1) { // No tabs for students.
+        if (count($row) > 1) {
+            // No tabs for students.
             $tabs[] = $row;
         }
 
@@ -1067,15 +1083,9 @@ class checklist_class {
         $requireditems = 0;
         $completeitems = 0;
         $allcompleteitems = 0;
-        $checkgroupings = ($this->groupings !== false);
         foreach ($this->items as $item) {
-            if (($item->is_heading()) || ($item->hidden)) {
+            if ($item->is_heading() || !$item->is_shown($this->groupings)) {
                 continue;
-            }
-            if ($checkgroupings && !empty($item->groupingid)) {
-                if (!in_array($item->groupingid, $this->groupings)) {
-                    continue; // Current user is not a member of this item's grouping.
-                }
             }
             if ($item->is_required()) {
                 $requireditems++;
@@ -1290,8 +1300,11 @@ class checklist_class {
 
         $editchecks = $this->caneditother() && optional_param('editchecks', false, PARAM_BOOL);
 
-        $page = optional_param('page', 0, PARAM_INT);
-        $perpage = optional_param('perpage', 30, PARAM_INT);
+        $page = max(0, optional_param('page', 0, PARAM_INT));
+        $perpage = min(optional_param('perpage', CHECKLIST_PERPAGE, PARAM_INT), CHECKLIST_MAX_PERPAGE);
+        if ($perpage < 1) {
+            $perpage = CHECKLIST_PERPAGE;
+        }
 
         $thisurl = new moodle_url('/mod/checklist/report.php', ['id' => $this->cm->id, 'sesskey' => sesskey()]);
         if ($editchecks) {
@@ -1368,7 +1381,7 @@ class checklist_class {
         $ausers = false;
         $users = $this->get_report_userids($reportsettings->sortby);
         if ($users && !empty($users)) {
-            if (count($users) < $page * $perpage) {
+            if (count($users) <= $page * $perpage) {
                 $page = 0;
             }
             $out .= $OUTPUT->paging_bar(
@@ -1402,39 +1415,32 @@ class checklist_class {
         if ($reportsettings->showprogressbars) {
             if ($ausers) {
                 // Show just progress bars.
-                if ($reportsettings->showoptional) {
-                    $itemstocount = [];
-                    foreach ($this->items as $item) {
-                        if (!$item->hidden) {
-                            if (($item->itemoptional == CHECKLIST_OPTIONAL_YES) || ($item->itemoptional == CHECKLIST_OPTIONAL_NO)) {
-                                $itemstocount[] = $item->id;
-                            }
-                        }
-                    }
-                } else {
-                    $itemstocount = [];
-                    foreach ($this->items as $item) {
-                        if (!$item->hidden) {
-                            if ($item->itemoptional == CHECKLIST_OPTIONAL_NO) {
-                                $itemstocount[] = $item->id;
-                            }
-                        }
-                    }
-                }
-                $totalitems = count($itemstocount);
-
-                $sql = '';
-                if ($totalitems) {
-                    [$isql, $iparams] = $DB->get_in_or_equal($itemstocount, SQL_PARAMS_NAMED);
-                    if ($this->checklist->teacheredit == CHECKLIST_MARKING_STUDENT) {
-                        $sql = 'usertimestamp > 0 AND item ' . $isql . ' AND userid = :user ';
-                    } else {
-                        $sql = 'teachermark = ' . CHECKLIST_TEACHERMARK_YES . ' AND item ' . $isql . ' AND userid = :user ';
+                $itemstocount = [];
+                $checkgroupings = false;
+                foreach ($this->items as $item) {
+                    if ($item->is_required() || ($reportsettings->showoptional && $item->is_optional())) {
+                        $itemstocount[] = $item;
+                        $checkgroupings = $checkgroupings || $item->groupingid;
                     }
                 }
                 $out .= '<div>';
                 foreach ($ausers as $auser) {
+                    // Only count the items that this user is shown.
+                    $groupings = $checkgroupings ? self::get_user_groupings($auser->id, $this->course->id) : [];
+                    $itemids = [];
+                    foreach ($itemstocount as $item) {
+                        if ($item->is_shown($groupings)) {
+                            $itemids[] = $item->id;
+                        }
+                    }
+                    $totalitems = count($itemids);
                     if ($totalitems) {
+                        [$isql, $iparams] = $DB->get_in_or_equal($itemids, SQL_PARAMS_NAMED);
+                        if ($this->checklist->teacheredit == CHECKLIST_MARKING_STUDENT) {
+                            $sql = 'usertimestamp > 0 AND item ' . $isql . ' AND userid = :user ';
+                        } else {
+                            $sql = 'teachermark = ' . CHECKLIST_TEACHERMARK_YES . ' AND item ' . $isql . ' AND userid = :user ';
+                        }
                         $iparams['user'] = $auser->id;
                         $tickeditems = $DB->count_records_select('checklist_check', $sql, $iparams);
                         $percentcomplete = ($tickeditems * 100.0) / $totalitems;
@@ -1526,18 +1532,20 @@ class checklist_class {
                     $sql .= 'ON (i.id = c.item AND c.userid = ? ) WHERE i.checklist = ? AND i.userid=0 ORDER BY i.position';
                     $checks = $DB->get_records_sql($sql, [$auser->id, $this->checklist->id]);
 
+                    $groupings = $this->get_report_groupings($auser->id);
                     foreach ($checks as $check) {
                         if ($check->hidden) {
                             continue;
                         }
 
                         if ($check->itemoptional == CHECKLIST_OPTIONAL_HEADING) {
-                            $row[] = [false, false, true, 0, 0];
+                            $row[] = [false, false, true, 0, 0, false];
                         } else {
+                            $shown = $this->items[$check->id]->is_shown($groupings);
                             if ($check->usertimestamp > 0) {
-                                $row[] = [$check->teachermark, true, false, $auser->id, $check->id];
+                                $row[] = [$check->teachermark, true, false, $auser->id, $check->id, $shown];
                             } else {
-                                $row[] = [$check->teachermark, false, false, $auser->id, $check->id];
+                                $row[] = [$check->teachermark, false, false, $auser->id, $check->id, $shown];
                             }
                         }
                     }
@@ -1706,7 +1714,7 @@ class checklist_class {
                     $size = $table->size[$colkey];
                     $img = '&nbsp;';
                     $cellclass = 'level' . $table->level[$colkey];
-                    [$teachermark, $studentmark, $heading, $userid, $checkid] = $item;
+                    [$teachermark, $studentmark, $heading, $userid, $checkid, $shown] = $item;
                     // If statement to add button at beginning of row in edting mode.
                     if ($colkey == 1 && $editchecks) {
                         $output .= '<td style=" text-align: center; width: ' . $size . ';" class="' . $cellclass . '">';
@@ -1738,7 +1746,7 @@ class checklist_class {
 
                             if ($editchecks) {
                                 $lock = $teachermarklocked && $teachermark == CHECKLIST_TEACHERMARK_YES;
-                                $lock = $lock || in_array($checkid, $disableditems);
+                                $lock = $lock || !$shown || in_array($checkid, $disableditems);
                                 $disabled = $lock ? 'disabled="disabled" ' : '';
 
                                 $selu = ($teachermark == CHECKLIST_TEACHERMARK_UNDECIDED) ? 'selected="selected" ' : '';
@@ -1826,7 +1834,7 @@ class checklist_class {
         switch ($action) {
             case 'updatechecks':
                 $newchecks = optional_param_array('items', [], PARAM_INT);
-                $this->updatechecks($newchecks);
+                $this->updatechecks($newchecks, $this->get_rendered_useritems());
                 break;
 
             case 'startadditem':
@@ -2069,7 +2077,8 @@ class checklist_class {
                 $currsettings->$key = $settings->$key; // Only set values if they already exist.
             }
         }
-        if ($CFG->debug == DEBUG_DEVELOPER) { // Show dev error if attempting to set non-existent setting.
+        if ($CFG->debug == DEBUG_DEVELOPER) {
+            // Show dev error if attempting to set non-existent setting.
             foreach ((array)$settings as $key => $val) {
                 if (!isset($currsettings->$key)) {
                     debugging("Attempting to set invalid setting '$key'", DEBUG_DEVELOPER);
@@ -2132,6 +2141,7 @@ class checklist_class {
 
         if ($viewnext || $savenext) {
             $this->getnextuserid();
+            $this->groupings = $this->userid ? self::get_user_groupings($this->userid, $this->course->id) : false;
             $this->get_items();
         }
     }
@@ -2141,15 +2151,28 @@ class checklist_class {
      * @param int|null $linkcourseid
      * @param string|null $linkurl
      * @param int|null $groupingid
+     * @param checklist_item|null $item the item being updated, null for a new one
      */
-    protected function validate_links(&$linkcourseid, &$linkurl, &$groupingid) {
-        if ($linkcourseid && $this->can_link_courses()) {
-            $courses = self::get_linkable_courses();
-            if (!array_key_exists($linkcourseid, $courses)) {
-                $linkcourseid = null;
-            } else {
-                $linkurl = null; // If the courseid is valid, then the url should be blank.
+    protected function validate_links(&$linkcourseid, &$linkurl, &$groupingid, ?checklist_item $item = null) {
+        $currentcourseid = $item ? $item->linkcourseid : null;
+        if ($linkcourseid || $currentcourseid) {
+            if ($this->linkablecourses === null) {
+                $this->linkablecourses = $this->can_link_courses() ? self::get_linkable_courses() : [];
             }
+            $courses = $this->linkablecourses;
+            if ($linkcourseid && $linkcourseid != $currentcourseid && !array_key_exists($linkcourseid, $courses)) {
+                $linkcourseid = null;
+            }
+            if (
+                !$linkcourseid && $currentcourseid && !array_key_exists($currentcourseid, $courses)
+                && (string)$linkurl === (string)$item->linkurl
+            ) {
+                // The form was not able to show the current link, so the user has not removed it.
+                $linkcourseid = $currentcourseid;
+            }
+        }
+        if ($linkcourseid) {
+            $linkurl = null; // If the courseid is valid, then the url should be blank.
         } else {
             $linkcourseid = null;
         }
@@ -2224,7 +2247,7 @@ class checklist_class {
         } else {
             $item->position = count($this->items) + 1;
         }
-        $item->indent = $indent;
+        $item->indent = max(0, min((int)$indent, CHECKLIST_MAX_INDENT));
         $item->userid = $userid;
         $item->itemoptional = $optional;
         $item->hidden = $hidden;
@@ -2271,7 +2294,44 @@ class checklist_class {
     }
 
     /**
+     * Add an item from an imported file, following the same rules as the editing form.
+     * @param object $line the fields listed in importexportfields.php
+     * @param int $position
+     * @return false|int the id of the item, false if it was not added
+     */
+    public function import_item($line, $position) {
+        $displaytext = isset($line->displaytext) ? trim(clean_param($line->displaytext, PARAM_TEXT)) : '';
+        if ($displaytext == '' || !$this->canedit()) {
+            return false; // Don't insert items without any text in them.
+        }
+
+        $linkcourseid = empty($line->linkcourseid) ? null : (int)$line->linkcourseid;
+        $linkurl = empty($line->linkurl) ? null : clean_param($line->linkurl, PARAM_URL);
+        $groupingid = null;
+        $this->validate_links($linkcourseid, $linkurl, $groupingid);
+
+        $newitem = new checklist_item();
+        $newitem->checklist = $this->checklist->id;
+        $newitem->position = $position;
+        $newitem->userid = 0;
+        $newitem->displaytext = $displaytext;
+        $newitem->indent = empty($line->indent) ? 0 : max(min((int)($line->indent), CHECKLIST_MAX_INDENT), 0);
+        $newitem->itemoptional = empty($line->itemoptional) ? 0 : max(min((int)($line->itemoptional), 2), 0);
+        $newitem->duetime = empty($line->duetime) ? 0 : max((int)($line->duetime), 0);
+        $newitem->colour = empty($line->colour) ? '' : trim(strtolower($line->colour));
+        if (!in_array($newitem->colour, ['red', 'orange', 'green', 'purple', 'black'])) {
+            $newitem->colour = 'black';
+        }
+        $newitem->linkcourseid = $linkcourseid;
+        $newitem->linkurl = $linkurl;
+        $newitem->openlinkinnewwindow = empty($line->openlinkinnewwindow) ? false : (bool) $line->openlinkinnewwindow;
+
+        return $newitem->insert();
+    }
+
+    /**
      * Create/update/delete the calendar event associated with this item.
+     * The event is on the calendar of the whole course, so there is only one for an item that everyone is shown.
      * @param checklist_item $item
      * @param bool $add adding or deleting item
      */
@@ -2279,7 +2339,8 @@ class checklist_class {
         global $CFG;
         require_once($CFG->dirroot . '/calendar/lib.php');
 
-        if ((!$add) || ($item->duetime == 0)) {  // Remove the event (if any).
+        if ((!$add) || ($item->duetime == 0) || !$item->is_shown_to_everyone()) {
+            // Remove the event (if any).
             if (!$item->eventid) {
                 return; // No event to remove.
             }
@@ -2293,7 +2354,8 @@ class checklist_class {
             }
             $item->eventid = 0;
             $item->update();
-        } else {  // Add/update event.
+        } else {
+            // Add/update event.
             $eventdata = new stdClass();
             $eventdata->name = $item->displaytext;
             $eventdata->description = get_string('calendardescription', 'checklist', $this->checklist->name);
@@ -2306,7 +2368,7 @@ class checklist_class {
             if ($item->eventid) {
                 try {
                     $event = calendar_event::load($item->eventid);
-                    $event->update($eventdata);
+                    $event->update($eventdata, false);
                 } catch (dml_missing_record_exception $e) {
                     $item->eventid = 0; // Event missing, so create a new event.
                 }
@@ -2389,9 +2451,9 @@ class checklist_class {
 
         if (isset($this->items[$itemid])) {
             if ($bypasscapcheck || $this->canedit()) {
-                $this->validate_links($linkcourseid, $linkurl, $groupingid);
-
                 $item = $this->items[$itemid];
+                $this->validate_links($linkcourseid, $linkurl, $groupingid, $item);
+
                 $oldlinkcourseid = $item->linkcourseid;
                 $item->displaytext = $displaytext;
                 if ($this->editdates) {
@@ -2441,6 +2503,7 @@ class checklist_class {
 
             $item = $this->items[$itemid];
             $item->toggle_hidden();
+            $changeditems = [$item];
 
             // If the item is a section heading, then show/hide all items in that section.
             if ($item->is_heading()) {
@@ -2456,6 +2519,13 @@ class checklist_class {
                     } else {
                         $it->show_item();
                     }
+                    $changeditems[] = $it;
+                }
+            }
+
+            if ($this->checklist->duedatesoncalendar) {
+                foreach ($changeditems as $changeditem) {
+                    $this->setevent($changeditem, true);
                 }
             }
 
@@ -2493,6 +2563,8 @@ class checklist_class {
 
         $item->delete();
         $DB->delete_records('checklist_check', ['item' => $itemid]);
+        $DB->delete_records('checklist_comment', ['itemid' => $itemid]);
+        $DB->delete_records('checklist_comment_student', ['itemid' => $itemid]);
 
         $this->update_item_positions();
 
@@ -2551,7 +2623,7 @@ class checklist_class {
      * @param int $itemid
      */
     protected function moveitemup($itemid) {
-        // TODO If indented, only allow move if suitable space for 'reparenting'.
+        // An indented item can move away from its parent: nothing checks for a new one.
 
         if (!isset($this->items[$itemid])) {
             if (isset($this->useritems[$itemid])) {
@@ -2567,7 +2639,7 @@ class checklist_class {
      * @param int $itemid
      */
     protected function moveitemdown($itemid) {
-        // TODO If indented, only allow move if suitable space for 'reparenting'.
+        // An indented item can move away from its parent: nothing checks for a new one.
 
         if (!isset($this->items[$itemid])) {
             if (isset($this->useritems[$itemid])) {
@@ -2612,7 +2684,7 @@ class checklist_class {
         foreach ($this->items as $it) {
             if ($it->position > $item->position) {
                 if ($it->indent > $oldindent) {
-                    $it->indent += $adjust;
+                    $it->indent = min($it->indent + $adjust, CHECKLIST_MAX_INDENT);
                     $it->update();
                 } else {
                     break;
@@ -2714,10 +2786,52 @@ class checklist_class {
     }
 
     /**
+     * Can the user update their own checkmark for this shared item?
+     * Not if only teachers mark the checklist, if the user is not shown a checkbox for the item, or if it is updated
+     * automatically and that cannot be overridden.
+     * @param checklist_item $item
+     * @return bool
+     */
+    protected function can_check_item(checklist_item $item) {
+        if ($this->checklist->teacheredit == CHECKLIST_MARKING_TEACHER) {
+            return false;
+        }
+        if ($item->is_heading() || !$item->is_shown($this->groupings)) {
+            return false;
+        }
+        return $this->checklist->autoupdate != CHECKLIST_AUTOUPDATE_YES || !$item->is_auto_item();
+    }
+
+    /**
+     * Get the user's own items that are on the page, below the shared item they belong to.
+     * Mirrors {@see mod_checklist_renderer::checklist_items()}, which stops at the first one whose shared item is not shown.
+     * @return checklist_item[]
+     */
+    protected function get_rendered_useritems() {
+        $rendered = [];
+        $useritems = $this->useritems ?: [];
+        foreach ($this->items as $item) {
+            if (!$item->is_shown($this->groupings)) {
+                continue;
+            }
+            while (($useritem = current($useritems)) && $useritem->position == $item->position) {
+                $rendered[$useritem->id] = $useritem;
+                next($useritems);
+            }
+        }
+        return $rendered;
+    }
+
+    /**
      * Update the item checks via AJAX
      * @param array $changechecks
      */
     public function ajaxupdatechecks($changechecks) {
+        $allowed = array_filter($this->items, [$this, 'can_check_item']) + ($this->useritems ?: []);
+        if (!array_intersect_key($changechecks, $allowed)) {
+            return; // None of these items can be updated by the user.
+        }
+
         // Convert array of itemid=>true/false, into array of all 'checked' itemids.
         $newchecks = [];
         foreach ($this->items as $item) {
@@ -2755,10 +2869,11 @@ class checklist_class {
     /**
      * Update the checkmarks for the items
      * @param array $newchecks
+     * @param checklist_item[]|null $useritems the user's own items to update, null for all of them
      * @throws coding_exception
      * @throws dml_exception
      */
-    protected function updatechecks($newchecks) {
+    protected function updatechecks($newchecks, $useritems = null) {
         if (!is_array($newchecks)) {
             // Something has gone wrong, so update nothing.
             return;
@@ -2774,16 +2889,8 @@ class checklist_class {
         $updategrades = false;
         if ($this->items) {
             foreach ($this->items as $item) {
-                if ($this->checklist->autoupdate == CHECKLIST_AUTOUPDATE_YES) {
-                    if ($item->moduleid) {
-                        continue; // Item linked to course module and autoupdate enabled and cannot override.
-                    }
-                    if ($item->linkcourseid) {
-                        $completion = new completion_info(get_course($item->linkcourseid));
-                        if ($completion->is_enabled()) {
-                            continue; // Item linked to course and autoupdate enabled and cannot override.
-                        }
-                    }
+                if (!$this->can_check_item($item)) {
+                    continue;
                 }
 
                 $newval = in_array($item->id, $newchecks);
@@ -2796,8 +2903,9 @@ class checklist_class {
             checklist_update_grades($this->checklist, $this->userid);
         }
 
-        if ($this->useritems) {
-            foreach ($this->useritems as $item) {
+        $useritems = $useritems ?? $this->useritems;
+        if ($useritems) {
+            foreach ($useritems as $item) {
                 $newval = in_array($item->id, $newchecks);
                 $item->set_checked_student($this->userid, $newval);
             }
@@ -2823,15 +2931,27 @@ class checklist_class {
             foreach ($autoitems as $autoitem) {
                 if ($autoitem->moduleid) {
                     $disableitems[] = $autoitem->id;
-                } else if ($autoitem->linkcourseid) {
-                    $completion = new completion_info(get_course($autoitem->linkcourseid));
-                    if ($completion->is_enabled()) {
-                        $disableitems[] = $autoitem->id;
-                    }
+                } else if (checklist_item::is_tracked_course($autoitem->linkcourseid)) {
+                    $disableitems[] = $autoitem->id;
                 }
             }
         }
         return $disableitems;
+    }
+
+    /**
+     * Get the groupings that decide which items a student in the report has.
+     *
+     * @param int $userid
+     * @return int[] empty, with no query, when no item is limited to a grouping
+     */
+    protected function get_report_groupings($userid) {
+        foreach ($this->items as $item) {
+            if ($item->groupingid) {
+                return self::get_user_groupings($userid, $this->course->id);
+            }
+        }
+        return [];
     }
 
     /**
@@ -2848,10 +2968,11 @@ class checklist_class {
             return;
         }
 
+        if (!$this->userid || !$DB->record_exists('user', ['id' => $this->userid])) {
+            throw new moodle_exception('missinguser', 'mod_checklist');
+        }
+
         if ($this->checklist->teacheredit != CHECKLIST_MARKING_STUDENT) {
-            if (!$DB->record_exists('user', ['id' => $this->userid])) {
-                throw new moodle_exception('missinguser', 'mod_checklist');
-            }
             $params = [
                 'contextid' => $this->context->id,
                 'objectid' => $this->checklist->id,
@@ -2884,6 +3005,9 @@ class checklist_class {
         foreach ($newcomments as $itemid => $newcomment) {
             if (!array_key_exists($itemid, $this->items)) {
                 continue; // Item is not part of this checklist.
+            }
+            if (!$this->items[$itemid]->is_shown($this->groupings)) {
+                continue; // The student does not have this item.
             }
             $newcomment = trim($newcomment);
             if ($newcomment == '') {
@@ -2930,6 +3054,10 @@ class checklist_class {
             if (isset($this->items[$itemid])) {
                 $item = $this->items[$itemid];
 
+                if (!$item->is_shown($this->groupings)) {
+                    continue; // The student does not have this item.
+                }
+
                 if ($teachermarklocked && $item->is_checked_teacher()) {
                     continue; // Does not have permission to update marks that are already 'Yes'.
                 }
@@ -2975,12 +3103,16 @@ class checklist_class {
             if (!is_array($checkdata)) {
                 continue;
             }
+            $groupings = $this->get_report_groupings($userid);
             foreach ($checkdata as $itemid => $val) {
                 if (!$itemid) {
                     continue;
                 }
                 if (!array_key_exists($itemid, $this->items)) {
                     continue; // Item is not part of this checklist.
+                }
+                if (!$this->items[$itemid]->is_shown($groupings)) {
+                    continue; // The student does not have this item.
                 }
                 if (!checklist_check::teachermark_valid($val)) {
                     continue; // Invalid value.
@@ -3222,11 +3354,11 @@ class checklist_class {
         }
 
         // Update all checklist items that are linked to courses.
-        if ($updcourses && $this->can_link_courses()) {
+        if ($updcourses) {
             $sql = "SELECT i.id, i.linkcourseid
                       FROM {checklist_item} i
                       JOIN {course} c ON c.id = i.linkcourseid
-                     WHERE i.checklist = :checklistid AND i.itemoptional <> :heading AND c.enablecompletion = 1";
+                     WHERE i.checklist = :checklistid AND i.itemoptional <> :heading";
             $params = ['checklistid' => $this->checklist->id, 'heading' => CHECKLIST_OPTIONAL_HEADING];
             $items = $DB->get_records_sql($sql, $params);
 
@@ -3252,8 +3384,8 @@ class checklist_class {
         if (!$this->checklist->autoupdate) {
             return; // Automatic updates disabled for this checklist.
         }
-        if (!$item->linkcourseid) {
-            return; // Not linked to a course, so nothing to do.
+        if (!checklist_item::is_tracked_course($item->linkcourseid)) {
+            return; // Not linked to a course that updates the item, so nothing to do.
         }
 
         if ($userids === null) {
@@ -3457,17 +3589,29 @@ class checklist_class {
 
     /**
      * Get a list of courses that checklist items could be linked to.
+     * An item shows, to everyone who can see the reports of the checklist, which users have completed the course it is
+     * linked to. So a course is only offered if the current user can find that out there: the course is visible, the user
+     * can enter it (with an active enrolment or 'moodle/course:view', not just as a guest or with the role left by a
+     * suspended enrolment) and has 'report/completion:view' in it.
+     * The courses are found with a fixed number of queries, whatever the size of the site.
      * @return string[] $courseid => $coursename
      */
     public static function get_linkable_courses() {
-        global $DB, $SITE;
-        $courses = $DB->get_records_select_menu(
-            'course',
-            'id <> ? AND visible = 1',
-            [$SITE->id],
-            'fullname',
-            'id, fullname'
-        );
+        global $SITE;
+        $reportable = get_user_capability_course('report/completion:view', null, true, 'fullname, visible', 'fullname');
+        if (!$reportable) {
+            return [];
+        }
+        $canenter = enrol_get_my_courses();
+        foreach (get_user_capability_course('moodle/course:view') ?: [] as $course) {
+            $canenter[$course->id] = $course;
+        }
+        $courses = [];
+        foreach ($reportable as $course) {
+            if ($course->visible && $course->id != $SITE->id && isset($canenter[$course->id])) {
+                $courses[$course->id] = $course->fullname;
+            }
+        }
         return $courses;
     }
 
@@ -3497,16 +3641,11 @@ class checklist_class {
      * @return array
      */
     public static function get_course_groupings($courseid) {
-        static $allgroupings = [];
-
-        if (!isset($allgroupings[$courseid])) {
-            $groupings = groups_get_all_groupings($courseid);
-            $ret = [];
-            foreach ($groupings as $grouping) {
-                $ret[$grouping->id] = $grouping->name;
-            }
-            $allgroupings[$courseid] = $ret;
+        $ret = [];
+        // Moodle caches the groupings of the course.
+        foreach (groups_get_all_groupings($courseid) as $grouping) {
+            $ret[$grouping->id] = $grouping->name;
         }
-        return $allgroupings[$courseid];
+        return $ret;
     }
 }

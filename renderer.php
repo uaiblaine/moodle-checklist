@@ -31,7 +31,7 @@ use mod_checklist\local\progress_info;
  */
 class mod_checklist_renderer extends plugin_renderer_base {
     /**
-     * Outpt required / total proress bars.
+     * Output the required and total progress bars.
      * @param int $totalitems
      * @param int $requireditems
      * @param int $allcompleteitems
@@ -114,7 +114,7 @@ class mod_checklist_renderer extends plugin_renderer_base {
             );
         }
         $out .= html_writer::empty_tag('br', ['class' => 'clearer']);
-        return $out;
+        return html_writer::div($out, 'mod_checklist');
     }
 
     /**
@@ -123,24 +123,16 @@ class mod_checklist_renderer extends plugin_renderer_base {
      * @return string
      */
     private static function form_inline_class(): string {
-        global $CFG;
-        if ($CFG->branch >= 500) {
-            return 'd-flex flex-wrap align-items-center';
-        }
-        return 'form-inline';
+        return 'd-flex flex-wrap align-items-center';
     }
 
     /**
-     * Get the class to use for form elements.
+     * Get the class to use for text inputs, keeping them inline at the width their size attribute gives.
      *
      * @return string
      */
     private static function form_control_class(): string {
-        global $CFG;
-        if ($CFG->branch >= 500) {
-            return 'mb-3';
-        }
-        return 'form-control';
+        return 'form-control d-inline-block w-auto mb-3';
     }
 
     /**
@@ -166,10 +158,8 @@ class mod_checklist_renderer extends plugin_renderer_base {
         $currentuser = null,
         $cmid = null
     ): string {
-        global $CFG;
-
         $out = $this->output->box_start(
-            'generalbox boxwidthwide boxaligncenter checklistbox',
+            'mod_checklist generalbox boxwidthwide boxaligncenter checklistbox',
             null,
             ['data-cmid' => $cmid]
         );
@@ -316,9 +306,6 @@ class mod_checklist_renderer extends plugin_renderer_base {
                 }
 
                 $margin = 'ms-1';
-                if ($CFG->branch < 500) {
-                    $margin = 'ml-1';
-                }
 
                 $checkclass = '';
                 if ($item->is_heading()) {
@@ -339,7 +326,7 @@ class mod_checklist_renderer extends plugin_renderer_base {
                                 CHECKLIST_TEACHERMARK_YES => get_string('yes'),
                                 CHECKLIST_TEACHERMARK_NO => get_string('no'),
                             ];
-                            $attr = ['id' => 'item' . $item->id]; // TODO davo - fix itemname handling.
+                            $attr = ['id' => 'item' . $item->id]; // The id the item's label points to.
                             if ($status->is_teachermarklocked() && $item->is_checked_teacher()) {
                                 $attr['disabled'] = 'disabled';
                             } else if (!$status->is_showcheckbox() && !$status->is_overrideauto() && $item->is_auto_item()) {
@@ -448,7 +435,7 @@ class mod_checklist_renderer extends plugin_renderer_base {
                             'studenturl' => $this->get_user_url($student->id, $status->get_courseid()),
                             'studentname' => fullname($student),
                             'label' => get_string('commenton', 'mod_checklist', s($item->displaytext)),
-                            'hideclass' => $CFG->branch >= 500 ? 'visually-hidden' : 'sr-only',
+                            'hideclass' => 'visually-hidden',
                         ];
                         $out .= $this->render_from_template('mod_checklist/student_comment', $context);
                     }
@@ -679,7 +666,7 @@ class mod_checklist_renderer extends plugin_renderer_base {
      * @param output_status $status
      */
     public function checklist_edit_items($items, $status): string {
-        $out = $this->output->box_start('generalbox boxwidthwide boxaligncenter');
+        $out = $this->output->box_start('mod_checklist generalbox boxwidthwide boxaligncenter');
 
         $currindent = 0;
         $addatend = true;
@@ -1003,7 +990,6 @@ class mod_checklist_renderer extends plugin_renderer_base {
      * @throws coding_exception
      */
     protected function edit_date_form($ts = 0) {
-        global $CFG;
         $out = '';
 
         $out .= '<br>';
@@ -1071,10 +1057,7 @@ class mod_checklist_renderer extends plugin_renderer_base {
 </script>
 ENDSCRIPT;
 
-        if ($CFG->version > 2025041400) {
-            return html_writer::div($out, 'd-flex flex-row align-items-center flex-wrap mx-1 mb-3');
-        }
-        return html_writer::div($out, 'form-group mb-3');
+        return html_writer::div($out, 'd-flex flex-row align-items-center flex-wrap mx-1 mb-3');
     }
 
     /**
@@ -1084,7 +1067,6 @@ ENDSCRIPT;
      * @return string
      */
     protected function edit_link_form(output_status $status, $item = null) {
-        global $CFG;
         $out = '';
 
         $out .= '<br>';
@@ -1113,7 +1095,7 @@ ENDSCRIPT;
 
         $attr = [
             'type' => 'checkbox',
-            'class' => self::form_control_class(),
+            'class' => 'mb-3',
             'id' => 'id_openlinkinnewwindow',
         ];
         $out .= html_writer::checkbox(
@@ -1123,10 +1105,7 @@ ENDSCRIPT;
             get_string('openlinkinnewwindow', 'mod_checklist'),
             $attr
         );
-        if ($CFG->version > 2025041400) {
-            return html_writer::div($out, 'd-flex flex-row align-items-center flex-wrap mt-3 mb-3');
-        }
-        return html_writer::div($out, 'form-group mt-3 mb-3');
+        return html_writer::div($out, 'd-flex flex-row align-items-center flex-wrap mt-3 mb-3');
     }
 
     /**
@@ -1137,7 +1116,6 @@ ENDSCRIPT;
      * @return string
      */
     protected function edit_grouping_form(output_status $status, $item = null) {
-        global $CFG;
         $out = '';
 
         $out .= '<br>';
@@ -1152,10 +1130,7 @@ ENDSCRIPT;
             ['id' => 'id_grouping']
         );
 
-        if ($CFG->version > 2025041400) {
-            return html_writer::div($out, 'd-flex flex-row align-items-center flex-wrap mx-1 mb-3');
-        }
-        return html_writer::div($out, 'form-group mb-3');
+        return html_writer::div($out, 'd-flex flex-row align-items-center flex-wrap mx-1 mb-3');
     }
 
     /**

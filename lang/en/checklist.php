@@ -32,19 +32,63 @@ $string['allowmodulelinks'] = 'Allow module links';
 $string['anygrade'] = 'Any';
 $string['anygrouping'] = 'Any grouping';
 $string['autopopulate'] = 'Show course modules in checklist';
-$string['autopopulate_help'] = 'This will automatically add a list of all the resources and activities in the current course into the checklist.<br />
-This list will be updated with any changes in the course, whenever you visit the \'Edit\' page for the checklist.<br />
-Items can be hidden from the list, by clicking on the \'hide\' icon beside them.<br />
-To remove the automatic items from the list, change this option back to \'No\', then click on \'Remove course module items\' on the \'Edit\' page.';
+$string['autopopulate_help'] = 'Whether the checklist lists the activities and resources of the course by itself.
+
+* **No**: the checklist holds only the items you add.
+* **Current section**: adds an item for each activity or resource in the section where the checklist is.
+* **Whole course**: adds an item for each activity or resource in the course sections, under a heading for each section. The general section at the top of the course is left out.
+
+**When to use each one**
+
+* You write your own list of tasks: **No**.
+* The checklist follows one topic or week: **Current section**.
+* The checklist follows the student through the whole course: **Whole course**.
+
+**Example**: with **Current section**, an assignment you add to that section later shows up in the checklist the next time the checklist is opened.
+
+* Labels and the checklist itself are not listed.
+* The list follows the course: renamed, moved, hidden and deleted activities are updated in the checklist.
+* To leave an activity out, hide its item on the "Edit checklist" page.
+* To remove the added items, choose **No**, save, and then use "Remove course module items" on the "Edit checklist" page.';
 $string['autoupdate'] = 'Check-off when modules complete';
 $string['autoupdate2'] = 'Check-off when courses or modules complete';
-$string['autoupdate2_help'] = 'This will automatically check-off items in your checklist when you complete the relevant activity in the course.<br />
-If completion tracking is switched on for a particular activity, that will be used to tick-off the item in the list.<br>
-Otherwise, \'completing\' an activity varies from one activity to another - \'view\' a resource, \'submit\' a quiz or assignment, \'post\' to a forum or join in with a chat, etc. (for details of exactly what causes an activity to be marked as \'complete\', ask your site administrator to look in the file \'mod/checklist/classes/local/autoupdate.php\')<br>
-If an item is linked to a course and that course has completion enabled for it, then the item will be updated when that course is marked as complete.';
-$string['autoupdate_help'] = 'This will automatically check-off items in your checklist when you complete the relevant activity in the course.<br />
-If completion tracking is switched on for a particular activity, that will be used to tick-off the item in the list.<br>
-Otherwise, \'completing\' an activity varies from one activity to another - \'view\' a resource, \'submit\' a quiz or assignment, \'post\' to a forum or join in with a chat, etc. (for details of exactly what causes an activity to be marked as \'complete\', ask your site administrator to look in the file \'mod/checklist/classes/local/autoupdate.php\')<br>';
+$string['autoupdate2_help'] = 'Whether completing an activity or a course marks its item in the checklist.
+
+* **No**: nothing is marked automatically.
+* **Yes, cannot override**: the item is marked automatically and that mark cannot be changed by hand.
+* **Yes, can override**: the item is marked automatically and can still be marked or unmarked by hand.
+
+**When to use each one**
+
+* Students tick everything themselves: **No**.
+* The checklist must show only what was really done: **Yes, cannot override**.
+* Some work happens outside Moodle, or you want to correct marks: **Yes, can override**.
+
+**Example**: with **Yes, cannot override**, an item linked to the course "Workplace safety" is marked when the student completes that course, and the student cannot tick it before that.
+
+* The mark given is the student\'s. With "Updates by" set to "Teacher only", it is the teacher\'s.
+* When an activity has completion tracking, its item follows that completion. A failed grade does not count. A student mark is removed if the completion is removed, a teacher mark stays.
+* Without completion tracking, an action in the activity marks the item, such as viewing a resource, submitting an assignment or a quiz attempt, or posting in a forum.
+* Items are linked to activities by "Show course modules in checklist".
+* An item linked to a course is marked when that course is completed, if the course has completion tracking. The mark is not removed automatically.';
+$string['autoupdate_help'] = 'Whether completing an activity marks its item in the checklist.
+
+* **No**: nothing is marked automatically.
+* **Yes, cannot override**: the item is marked automatically and that mark cannot be changed by hand.
+* **Yes, can override**: the item is marked automatically and can still be marked or unmarked by hand.
+
+**When to use each one**
+
+* Students tick everything themselves: **No**.
+* The checklist must show only what was really done: **Yes, cannot override**.
+* Some work happens outside Moodle, or you want to correct marks: **Yes, can override**.
+
+**Example**: with **Yes, cannot override**, the item "Quiz 1" is marked when the student submits the quiz, and the student cannot tick it before that.
+
+* The mark given is the student\'s. With "Updates by" set to "Teacher only", it is the teacher\'s.
+* When an activity has completion tracking, its item follows that completion. A failed grade does not count. A student mark is removed if the completion is removed, a teacher mark stays.
+* Without completion tracking, an action in the activity marks the item, such as viewing a resource, submitting an assignment or a quiz attempt, or posting in a forum.
+* Only items added by "Show course modules in checklist" are linked to activities, so this setting is off while that one is "No".';
 $string['autoupdatenote'] = 'It is the \'student\' mark that is automatically updated - no updates will be displayed for \'Teacher only\' checklists';
 $string['autoupdatewarning_both'] = 'There are items on this list that will be automatically updated (as students complete the related activity). However, as this is a \'student and teacher\' checklist the progress bars will not update until a teacher agrees the marks given.';
 $string['autoupdatewarning_student'] = 'There are items on this list that will be automatically updated (as students complete the related activity).';
@@ -75,11 +119,22 @@ $string['completiondetail:items'] = 'Check-off items: {$a}';
 $string['completiondetail:percent'] = 'Check-off items: {$a}%';
 $string['completionpercent'] = 'Amount of items that should be checked-off:';
 $string['completionpercentgroup'] = 'Require checked-off';
-$string['completionpercentgroup_help'] = 'If \'percent of items\' is selected, then users must check-off at least the specified percentage of the checklist items to be considered \'complete\'. If \'items\' is selected, then the user must check-off at least that many individual items in the list. Note if you specify a number of items here that is greater than the number of items in the checklist, then it will never be marked as complete.';
+$string['completionpercentgroup_help'] = 'The student completes this activity only after enough checklist items are marked.
+
+* **Percent of items**: the number is the share of the items that must be marked, from 1 to 100.
+* **Items**: the number is how many items must be marked.
+
+**When to use each one**
+
+* The list may grow or shrink, as when it lists the course activities: **Percent of items**.
+* The list is fixed and a set number of tasks is enough: **Items**.
+
+**Example**: with 80 and **Percent of items**, a checklist with 10 required items needs 8 of them marked.
+
+* Only required items count. Optional items, headings and hidden items do not.
+* With "Updates by" set to "Student only", the student\'s marks count. Otherwise only the teacher\'s "Yes" marks count.
+* With **Items**, a number higher than the number of required items can never be reached.';
 $string['configchecklistautoupdate'] = 'Before allowing this you must make a few changes to the core Moodle code, please see mod/checklist/README.txt for details';
-$string['configshowcompletemymoodle'] = 'If this is unchecked then completed Checklists will be hidden from the \'My Moodle\' page';
-$string['configshowmymoodle'] = 'If this is unchecked then Checklist activities (with progress bars) will no longer appear on the \'My Moodle\' page';
-$string['configshowupdateablemymoodle'] = 'If this is checked then only updatable Checklists will be shown from the \'My Moodle\' page';
 $string['confirmdeleteitem'] = 'Are you sure you want to permanently delete this checklist item?';
 $string['deleteitem'] = 'Delete this item';
 $string['duedatesoncalendar'] = 'Add due dates to calendar';
@@ -89,16 +144,31 @@ $string['editdatesstart'] = 'Edit dates';
 $string['editdatesstop'] = 'Stop editing dates';
 $string['edititem'] = 'Edit this item';
 $string['emailoncomplete'] = 'Email when checklist is complete:';
-$string['emailoncomplete_help'] = 'When a checklist is complete , a notification email can be sent: to the student who completed it, to all the teachers on the course or to both.<br />
-An administrator can control who receives this email using the capability \'mod:checklist/emailoncomplete\' - by default all teachers and non-editing teachers have this capability.
-For this purpose, a checklist is regarded as \'complete\' once all the items have been checked-off - this does not take into account any percentage completion defined in the \'Activity completion\' settings.';
+$string['emailoncomplete_help'] = 'Who receives an email when a student completes the checklist.
+
+* **No**: no email is sent.
+* **Student only**: the student who completed it.
+* **Teacher only**: the teachers who have the capability "Receive completion emails" in this checklist, by default teachers and non-editing teachers.
+* **Student and teacher**: both.
+
+**When to use each one**
+
+* Nobody needs to act when a student finishes: **No**.
+* The student should have a confirmation: **Student only**.
+* A teacher has a next step, such as issuing a document: **Teacher only**.
+* Both of the above: **Student and teacher**.
+
+**Example**: with **Teacher only** in a course with separate groups, the teachers of the student\'s group are told when the student marks the last required item.
+
+* The checklist is complete when all its required items are marked: by the student when "Updates by" is "Student only", otherwise with the teacher\'s "Yes".
+* The percentage or number set in the completion conditions of the activity is not used here.';
 $string['emailoncompletebody'] = 'User {$a->user} has completed checklist \'{$a->checklist}\' in the course \'{$a->coursename}\'
 View the checklist here:';
 $string['emailoncompletebodyown'] = 'You have completed checklist \'{$a->checklist}\' in the course \'{$a->coursename}\'
 View the checklist here:';
 $string['emailoncompletesubject'] = 'User {$a->user} has completed checklist \'{$a->checklist}\'';
 $string['emailoncompletesubjectown'] = 'You have completed checklist \'{$a->checklist}\'';
-$string['enterurl'] = 'Enter url ...';
+$string['enterurl'] = 'Enter URL...';
 $string['errorchecklistitemnotvalid'] = 'Checklist item id does not belong to this course module!';
 $string['eventchecklistcomplete'] = 'Checklist complete';
 $string['eventchecklistupdated'] = 'Checklist updated';
@@ -117,17 +187,30 @@ $string['importfile'] = 'Choose file to import';
 $string['importfromcourse'] = 'Whole course';
 $string['importfromsection'] = 'Current section';
 $string['indentitem'] = 'Indent item';
+$string['invalidaction'] = 'Invalid action';
 $string['itemcomplete'] = 'Completed';
 $string['items'] = 'Checklist items';
 $string['itemstype'] = 'Items';
 $string['linkcourses'] = 'Allow linking items to courses';
-$string['linkcourses_desc'] = 'When enabled, checklist items can be linked to courses within Moodle - being marked as complete when the associated course is completed. Enabling this may have some performance implications when editing checkist items on sites with a large number of courses.';
+$string['linkcourses_desc'] = 'When enabled, checklist items can be linked to courses within Moodle - being marked as complete when the associated course is completed. Enabling this may have some performance implications when editing checklist items on sites with a large number of courses.';
 $string['linkto'] = 'Link to';
 $string['linktocourse'] = 'Course associated with this item';
 $string['linktomodule'] = 'Activity associated with this item';
 $string['linktourl'] = 'Link associated with this item';
 $string['lockteachermarks'] = 'Lock teacher marks';
-$string['lockteachermarks_help'] = 'When this setting is enabled, once a teacher has saved a \'Yes\' mark, they will be unable to change it. Users with the capability \'mod/checklist:updatelocked\' will still be able to change the mark.';
+$string['lockteachermarks_help'] = 'Whether a teacher can still change a "Yes" mark after saving it.
+
+* **No**: teachers can change any mark at any time.
+* **Yes**: a saved "Yes" mark is locked. Only people with the capability "Update locked checklist marks" can change it, by default teachers with editing rights and managers.
+
+**When to use each one**
+
+* Marks are reviewed and corrected along the course: **No**.
+* A "Yes" is a sign-off, such as for a practical skill seen by the teacher: **Yes**.
+
+**Example**: with **Yes**, a non-editing teacher who saves "Yes" for "Demonstrates hand washing" cannot take it back.
+
+* This setting has no effect when "Updates by" is "Student only".';
 $string['lockteachermarkswarning'] = 'Note: Once you have saved these marks, you will be unable to change any \'Yes\' marks';
 $string['missinguser'] = 'User does not exist';
 $string['modulename'] = 'Checklist';
@@ -179,10 +262,13 @@ $string['privacy:metadata:checklist_comment:userid'] = 'The ID of the user (stud
 $string['privacy:metadata:checklist_comment_student'] = 'Comments that have been made by a student on a given checklist';
 $string['privacy:metadata:checklist_comment_student:itemid'] = 'The ID of the checklist item that the comment relates to';
 $string['privacy:metadata:checklist_comment_student:text'] = 'The text of the comment';
+$string['privacy:metadata:checklist_comment_student:timecreated'] = 'The time when the comment was first made';
+$string['privacy:metadata:checklist_comment_student:timemodified'] = 'The time when the comment was last changed';
 $string['privacy:metadata:checklist_comment_student:usermodified'] = 'The ID of the user (student) that made this comment';
 $string['privacy:metadata:checklist_comp_notification'] = 'Track which users have already completed all the items on their checklist, so that emails are not sent out again';
 $string['privacy:metadata:checklist_comp_notification:checklistid'] = 'The ID of the checklist';
 $string['privacy:metadata:checklist_comp_notification:iscomplete'] = '1 completed and 0 not completed';
+$string['privacy:metadata:checklist_comp_notification:timenotified'] = 'The time when an email was last sent about the user completing the checklist';
 $string['privacy:metadata:checklist_comp_notification:userid'] = 'The ID of the user who completed the checklist';
 $string['privacy:metadata:checklist_item'] = 'Information about private items the user has added to the given checklist';
 $string['privacy:metadata:checklist_item:checklist'] = 'The ID of the checklist this private item was added to';
@@ -197,12 +283,9 @@ $string['resetchecklistprogress'] = 'Reset checklist progress and user items';
 $string['savechecks'] = 'Save';
 $string['showcolorchooser'] = 'Display color chooser';
 $string['showcolorchooserdesc'] = 'Displays the color chooser of the list elements in edit.php';
-$string['showcompletemymoodle'] = 'Show completed Checklists on \'My Moodle\' page';
 $string['showfulldetails'] = 'Show full details';
 $string['showhidechecked'] = 'Show/hide selected items';
-$string['showmymoodle'] = 'Show Checklists on \'My Moodle\' page';
 $string['showprogressbars'] = 'Show progress bars';
-$string['showupdateablemymoodle'] = 'Show only updatable Checklists on \'My Moodle\' page';
 $string['student_comment_created'] = 'Student comment created';
 $string['student_comment_updated'] = 'Student comment updated';
 $string['student_comment_updated_desc'] = 'The user with id {$a->userid} has updated a comment in the checklist with course module id {$a->cmid} to have text \'{$a->commenttext}\'';
@@ -218,7 +301,7 @@ $string['teachermarkyes'] = 'Teacher states that you have completed this';
 $string['teachernoteditcheck'] = 'Student only';
 $string['teacheroverwritecheck'] = 'Teacher only';
 $string['theme'] = 'Checklist display theme';
-$string['togglecolumn'] = 'Toggle Column';
+$string['togglecolumn'] = 'Toggle column';
 $string['toggledates'] = 'Toggle names & dates';
 $string['togglerow'] = 'Toggle Row';
 $string['unindentitem'] = 'Unindent item';

@@ -60,10 +60,13 @@ define(['jquery', 'core/ajax', 'core/notification', 'core/str'], function($, Aja
                                 currentComments[i] = newComment;
                                 comment.defaultValue = newComment;
                             } else {
-                                Notification.addNotification({
-                                    message: String.get_string('update_student_comment_failed', 'mod_checklist'),
-                                    type: 'error',
-                                });
+                                String.get_string('update_student_comment_failed', 'mod_checklist').then(function(message) {
+                                    Notification.addNotification({
+                                        message: message,
+                                        type: 'error',
+                                    });
+                                    return null;
+                                }).catch(Notification.exception);
                             }
                         }).fail(Notification.exception);
                     }

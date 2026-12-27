@@ -21,10 +21,9 @@
  * @license http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-use mod_checklist\local\checklist_item;
-
 require_once(__DIR__ . '/../../config.php');
 global $CFG, $PAGE, $OUTPUT, $DB;
+require_once($CFG->dirroot . '/mod/checklist/locallib.php');
 require_once($CFG->dirroot . '/mod/checklist/importexportfields.php');
 require_once($CFG->libdir . '/formslib.php');
 require_once($CFG->libdir . '/csvlib.class.php');
@@ -89,6 +88,7 @@ if ($data = $form->get_data()) {
     if (!$csv->load_csv_content($form->get_file_content('importfile'), 'utf-8', 'comma')) {
         die($csv->get_error());
     }
+    $chk = new checklist_class($cm->id, 0, $checklist, $cm, $course);
     $position = $DB->count_records('checklist_item', ['checklist' => $checklist->id, 'userid' => 0]) + 1;
 
     $csv->init();
@@ -115,30 +115,7 @@ if ($data = $form->get_data()) {
         // Fields defined in importexportfields.php.
         $line = (object)array_combine($linefields, $line);
 
-        $newitem = new checklist_item();
-        $newitem->checklist = $checklist->id;
-        $newitem->position = $position++;
-        $newitem->userid = 0;
-
-        $newitem->displaytext = isset($line->displaytext) ? trim($line->displaytext) : '';
-        $newitem->indent = empty($line->indent) ? 0 : max(min((int)($line->indent), 10), 0);
-        $newitem->itemoptional = empty($line->itemoptional) ? 0 : max(min((int)($line->itemoptional), 2), 0);
-        $newitem->duetime = empty($line->duetime) ? 0 : max((int)($line->duetime), 0);
-        $newitem->colour = empty($line->colour) ? '' : trim(strtolower($line->colour));
-        if (!in_array($newitem->colour, ['red', 'orange', 'green', 'purple', 'black'])) {
-            $newitem->colour = 'black';
-        }
-        $newitem->linkcourseid = empty($line->linkcourseid) ? null : (int)$line->linkcourseid;
-        $newitem->linkurl = empty($line->linkurl) ? null : clean_param($line->linkurl, PARAM_URL);
-        $newitem->openlinkinnewwindow = empty($line->openlinkinnewwindow) ? false : (bool) $line->openlinkinnewwindow;
-
-        if ($newitem->displaytext) { // Don't insert items without any text in them.
-            if (!$newitem->insert()) {
-                $ok = false;
-                $errormsg = 'Unable to insert DB record for item';
-                break;
-            }
-        }
+        $chk->import_item($line, $position++);
     }
 
     if ($ok) {

@@ -315,6 +315,29 @@ class checklist_item extends data_object {
     }
 
     /**
+     * Is this item shown to a user?
+     * Every page, count and write asks this, including {@see \mod_checklist_renderer::checklist_items()}, which
+     * has its own copy, and the SQL of {@see \checklist_class::get_grouping_sql()}.
+     * @param int[]|false $groupings the groupings the user belongs to, false to show the items of all of them
+     *                               (a preview, with no user)
+     * @return bool
+     */
+    public function is_shown($groupings) {
+        if ($this->hidden) {
+            return false;
+        }
+        return $groupings === false || !$this->groupingid || in_array($this->groupingid, $groupings);
+    }
+
+    /**
+     * Is this item shown to every participant?
+     * @return bool
+     */
+    public function is_shown_to_everyone() {
+        return $this->is_shown([]);
+    }
+
+    /**
      * Toggle the 'hidden' status for the item.
      */
     public function toggle_hidden() {
@@ -510,13 +533,27 @@ class checklist_item extends data_object {
         if ($this->moduleid) {
             return true;
         }
-        if ($this->linkcourseid) {
-            $completion = new \completion_info(get_course($this->linkcourseid));
-            if ($completion->is_enabled()) {
-                return true;
-            }
+        return self::is_tracked_course($this->linkcourseid);
+    }
+
+    /**
+     * Does completing the given course update the items linked to it?
+     * Only if items may be linked to courses, the course still exists and it tracks completion.
+     *
+     * @param int|null $courseid
+     * @return bool
+     */
+    public static function is_tracked_course($courseid) {
+        global $DB;
+        if (!$courseid || !get_config('mod_checklist', 'linkcourses')) {
+            return false;
         }
-        return false;
+        $course = $DB->get_record('course', ['id' => $courseid], 'id, enablecompletion');
+        if (!$course) {
+            return false;
+        }
+        $completion = new \completion_info($course);
+        return (bool)$completion->is_enabled();
     }
 
     /**
