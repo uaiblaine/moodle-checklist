@@ -43,7 +43,9 @@ Fork of upstream `master` at 776907f (version 2026092500, release 4.1.0.9).
   serves the teacher's preview and the activity report too. The teacher's pages keep the old look.
   - The progress counts the required items; the optional ones are a line of text. The bar has one part per
     section when the list has two to five sections with required items.
-  - The text colours of the items are a mark beside the text, which keeps a readable colour.
+  - The text colours of the items are a named mark after the text, which keeps a readable colour.
+  - Items that are late, refused by a teacher or due soon stand out by a bar, a step in, an icon, a word and
+    a light ground, so that nobody depends on telling colours apart.
   - The student's own items are together at the end of the list, with a field to add one always there;
     before, each was below the item it was added to, and hidden with it.
   - The comment field opens from a button, instead of being open on every item and heading.

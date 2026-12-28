@@ -118,6 +118,21 @@ final class student_page_test extends \advanced_testcase {
     }
 
     /**
+     * Why an item needs attention, and whether an icon says it.
+     *
+     * @param \DOMXPath $page
+     * @param int $itemid
+     * @return array the reason, '' for none, and a bool
+     */
+    private function read_attention(\DOMXPath $page, int $itemid): array {
+        $item = self::item($itemid);
+        return [
+            $page->evaluate("string($item/@data-attention)"),
+            $page->evaluate("string($item//*[@data-region='attention']/@class)") !== '',
+        ];
+    }
+
+    /**
      * Record the mark of the teacher.
      *
      * @param \stdClass $checklist
@@ -305,22 +320,24 @@ final class student_page_test extends \advanced_testcase {
      */
     public static function due_provider(): array {
         return [
-            'The day after' => [-DAYSECS - 60, 'Was due', 'danger'],
-            'The day itself' => [-HOURSECS, 'Due today', 'warning'],
-            'Soon' => [2 * DAYSECS, 'Due ', 'warning'],
-            'Later' => [10 * DAYSECS, 'Due ', 'neutral'],
+            'The day after' => [-DAYSECS - 60, 'Late · was due', 'danger', 'late'],
+            'The day itself' => [-HOURSECS, 'Due today', 'warning', 'soon'],
+            'Soon' => [2 * DAYSECS, 'Due soon · ', 'warning', 'soon'],
+            'Later' => [10 * DAYSECS, 'Due ', 'neutral', ''],
         ];
     }
 
     /**
-     * An item is late only after its day, and says nothing about the date once it is done.
+     * An item is late only after its day, and says nothing about the date once it is done. A word and an icon say what
+     * the tone says.
      *
      * @param int $offset
      * @param string $text
      * @param string $tone
+     * @param string $attention
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('due_provider')]
-    public function test_due_dates(int $offset, string $text, string $tone): void {
+    public function test_due_dates(int $offset, string $text, string $tone, string $attention): void {
         $checklist = $this->create_checklist($this->course);
         $itemid = $this->create_item($checklist, ['duetime' => time() + $offset]);
 
@@ -330,8 +347,53 @@ final class student_page_test extends \advanced_testcase {
         $this->assertStringStartsWith($text, $labels[0]);
         $this->assertCount(1, $page->query(self::with_class('next') . self::with_class("status--$tone")));
 
+        $this->assertSame([$attention, $attention !== ''], $this->read_attention($page, $itemid));
+
         $this->tick($itemid, $this->student);
-        $this->assertCount(0, $this->read_page($checklist)->query(self::with_class('status')));
+        $page = $this->read_page($checklist);
+        $this->assertCount(0, $page->query(self::with_class('status')));
+        $this->assertSame(['', false], $this->read_attention($page, $itemid));
+    }
+
+    /**
+     * What a teacher refused needs attention until it is accepted, ticked again or not. Being late comes first, since the
+     * date does not move.
+     */
+    public function test_refused_items_need_attention(): void {
+        $checklist = $this->create_checklist($this->course, ['teacheredit' => CHECKLIST_MARKING_BOTH]);
+        $refused = $this->create_item($checklist);
+        $late = $this->create_item($checklist, ['duetime' => time() - WEEKSECS]);
+        $soon = $this->create_item($checklist, ['duetime' => time() + DAYSECS]);
+        $waiting = $this->create_item($checklist, ['duetime' => time() - WEEKSECS]);
+        foreach ([$refused, $late, $soon] as $itemid) {
+            $this->mark($checklist, $itemid, CHECKLIST_TEACHERMARK_NO);
+        }
+        $this->tick($refused, $this->student);
+        $this->tick($waiting, $this->student);
+
+        $page = $this->read_page($checklist);
+
+        $read = function (int $itemid) use (&$page): string {
+            return $this->read_attention($page, $itemid)[0];
+        };
+        $this->assertSame(['refused', 'late', 'refused', ''], array_map($read, [$refused, $late, $soon, $waiting]));
+        $this->mark($checklist, $refused, CHECKLIST_TEACHERMARK_YES);
+        $page = $this->read_page($checklist);
+        $this->assertSame('', $read($refused));
+    }
+
+    /**
+     * The colour a teacher gave an item is named, for who does not see it.
+     */
+    public function test_the_colour_of_an_item_is_named(): void {
+        $checklist = $this->create_checklist($this->course);
+        $red = $this->create_item($checklist, ['colour' => 'red']);
+        $plain = $this->create_item($checklist, ['colour' => 'black']);
+        $page = $this->read_page($checklist);
+        $marker = self::with_class('marker');
+        $this->assertSame('Marked in red', $page->evaluate('string(' . self::item($red) . "$marker/@title)"));
+        $this->assertSame(['(Marked in red)'], $this->texts($page, self::item($red) . $marker));
+        $this->assertCount(0, $page->query(self::item($plain) . $marker));
     }
 
     /**
@@ -546,6 +608,7 @@ final class student_page_test extends \advanced_testcase {
         $this->assertTrue($state->checked);
         $this->assertFalse($state->done);
         $this->assertFalse($state->left);
+        $this->assertSame(['', ''], [$state->attention, $state->attentionicon]);
         $this->assertSame(['Waiting for the teacher'], $this->texts($this->parse($state->details), self::with_class('status')));
         $summary = $this->parse($answer['summary']);
         $this->assertSame(['1 waiting for the teacher'], $this->texts($summary, self::with_class('headline') . '/p'));

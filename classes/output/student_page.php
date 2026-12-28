@@ -50,6 +50,13 @@ class student_page implements renderable, templatable {
     /** ...up to this one: more parts than this are too narrow to read. */
     const MAX_BAR_SECTIONS = 5;
 
+    /** The icons of the reasons {@see self::get_attention()}: each has a shape of its own, for who does not see the tones. */
+    const ICONS = [
+        'late' => 'fa fa-triangle-exclamation',
+        'refused' => 'fa-regular fa-circle-xmark',
+        'soon' => 'fa-regular fa-clock',
+    ];
+
     /** @var stdClass the checklist record */
     protected $checklist;
     /** @var int */
@@ -302,7 +309,7 @@ class student_page implements renderable, templatable {
         }
         foreach ($counted as $item) {
             if ($this->is_left($item)) {
-                $due = $this->export_due($item);
+                $due = $this->export_due($item, true);
                 return (object)['id' => (int)$item->id, 'text' => $this->get_text($item), 'due' => $due, 'hasdue' => (bool)$due];
             }
         }
@@ -323,29 +330,60 @@ class student_page implements renderable, templatable {
     }
 
     /**
-     * The label with the date an item is due.
+     * Why an item left to the student needs their attention.
      * @param checklist_item $item
+     * @return string late, refused (by a teacher) or soon, '' for no reason
+     */
+    protected function get_attention(checklist_item $item): string {
+        if ($item->is_heading() || !$this->is_left($item)) {
+            return '';
+        }
+        if ($item->is_overdue()) {
+            return 'late';
+        }
+        if ($this->teachers_mark() && !$item->userid && $item->teachermark == CHECKLIST_TEACHERMARK_NO) {
+            return 'refused';
+        }
+        return $this->is_due_soon($item) ? 'soon' : '';
+    }
+
+    /**
+     * Is the date of the item today, or in the next days?
+     * @param checklist_item $item
+     * @return bool
+     */
+    protected function is_due_soon(checklist_item $item): bool {
+        return $item->duetime && !$item->is_overdue() && $item->duetime <= time() + checklist_item::DUE_SOON;
+    }
+
+    /**
+     * The label with the date an item is due. The word says what the tone and the icon say.
+     * @param checklist_item $item
+     * @param bool $short leave out what the word already says
      * @return stdClass|null
      */
-    protected function export_due(checklist_item $item): ?stdClass {
+    protected function export_due(checklist_item $item, bool $short = false): ?stdClass {
         if (!$item->duetime) {
             return null;
         }
-        $date = userdate($item->duetime, get_string('strftimedate', 'langconfig'));
+        $date = userdate($item->duetime, get_string('strftimedatemonthabbr', 'langconfig'));
         if ($item->is_overdue()) {
-            return self::export_label('danger', 'calendar', get_string('duepast', 'mod_checklist', $date));
+            $text = get_string($short ? 'duelateshort' : 'duelate', 'mod_checklist', $date);
+            return self::export_label('danger', self::ICONS['late'], $text);
         }
         if ($item->duetime <= time()) {
-            return self::export_label('warning', 'calendar', get_string('duetoday', 'mod_checklist'));
+            return self::export_label('warning', self::ICONS['soon'], get_string('duetoday', 'mod_checklist'));
         }
-        $soon = $item->duetime <= time() + checklist_item::DUE_SOON;
-        return self::export_label($soon ? 'warning' : 'neutral', 'calendar', get_string('dueon', 'mod_checklist', $date));
+        if ($this->is_due_soon($item)) {
+            return self::export_label('warning', self::ICONS['soon'], get_string('duesoon', 'mod_checklist', $date));
+        }
+        return self::export_label('neutral', 'fa-regular fa-calendar', get_string('dueon', 'mod_checklist', $date));
     }
 
     /**
      * A status label.
      * @param string $tone neutral, info, success, warning or danger
-     * @param string $icon the name of a Font Awesome icon, '' for none
+     * @param string $icon the classes of a Font Awesome icon, '' for none
      * @param string $text
      * @return stdClass
      */
@@ -367,14 +405,14 @@ class student_page implements renderable, templatable {
             case CHECKLIST_TEACHERMARK_YES:
                 $text = $name === '' ? get_string('markconfirmed', 'mod_checklist')
                     : get_string('markconfirmedby', 'mod_checklist', $name);
-                return self::export_label('success', 'check', $text);
+                return self::export_label('success', 'fa-regular fa-circle-check', $text);
             case CHECKLIST_TEACHERMARK_NO:
                 $text = $name === '' ? get_string('marknotconfirmed', 'mod_checklist')
                     : get_string('marknotconfirmedby', 'mod_checklist', $name);
-                return self::export_label('danger', 'xmark', $text);
+                return self::export_label('danger', self::ICONS['refused'], $text);
         }
         if ($this->is_waiting($item)) {
-            return self::export_label('info', 'clock', get_string('markwaiting', 'mod_checklist'));
+            return self::export_label('info', 'fa fa-hourglass-half', get_string('markwaiting', 'mod_checklist'));
         }
         return $this->students_tick() ? null : self::export_label('neutral', '', get_string('markpending', 'mod_checklist'));
     }
@@ -471,7 +509,13 @@ class student_page implements renderable, templatable {
     protected function export_item(checklist_item $item, int $baseindent = 0): stdClass {
         $own = (bool)$item->userid;
         $hasbox = !$item->is_heading() && ($own || $this->students_tick());
-        $markers = ['red', 'orange', 'green', 'purple'];
+        $markers = [
+            'red' => get_string('markerred', 'mod_checklist'),
+            'orange' => get_string('markerorange', 'mod_checklist'),
+            'green' => get_string('markergreen', 'mod_checklist'),
+            'purple' => get_string('markerpurple', 'mod_checklist'),
+        ];
+        $attention = $this->get_attention($item);
         $text = $this->get_text($item);
 
         return (object)[
@@ -479,7 +523,8 @@ class student_page implements renderable, templatable {
             'text' => $text,
             'heading' => $item->is_heading(),
             'indent' => max(0, min((int)$item->indent - $baseindent, CHECKLIST_MAX_INDENT)),
-            'marker' => in_array($item->colour, $markers) ? $item->colour : '',
+            'marker' => isset($markers[$item->colour]) ? $item->colour : '',
+            'markertext' => $markers[$item->colour] ?? '',
             'hasbox' => $hasbox,
             'checked' => $item->is_checked_student(),
             'disabled' => $this->mode != self::MODE_OWN
@@ -489,6 +534,8 @@ class student_page implements renderable, templatable {
             ][$item->teachermark] ?? '',
             'done' => !$item->is_heading() && $this->is_done($item),
             'left' => !$item->is_heading() && $this->is_left($item),
+            'attention' => $attention,
+            'attentionicon' => self::ICONS[$attention] ?? '',
             'details' => $this->export_details($item),
             'link' => $own ? null : $this->export_link($item),
             'comments' => $this->export_comments($item),
@@ -510,7 +557,7 @@ class student_page implements renderable, templatable {
     /**
      * The state of some items after a save, for the script of the page.
      * @param int[] $itemids
-     * @return stdClass[] by item id: checked, done, left and details {@see self::export_details()}
+     * @return stdClass[] by item id: checked, done, left, attention with its icon, and details {@see self::export_details()}
      */
     public function export_states(array $itemids): array {
         $states = [];
@@ -522,6 +569,8 @@ class student_page implements renderable, templatable {
                 'checked' => $item->is_checked_student(),
                 'done' => $this->is_done($item),
                 'left' => $this->is_left($item),
+                'attention' => $this->get_attention($item),
+                'attentionicon' => self::ICONS[$this->get_attention($item)] ?? '',
                 'details' => $this->export_details($item),
             ];
         }

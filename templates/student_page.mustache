@@ -39,16 +39,16 @@
         "hasaside": true, "hassections": true,
         "sections": [{"name": "Documents", "total": 3, "done": 1, "waiting": 1, "complete": false, "donepercent": 33, "reachedpercent": 66, "description": "1 of 3, 1 waiting for the teacher"}],
         "single": null, "waitsforteacher": false,
-        "next": {"id": 12, "text": "Read the rules", "hasdue": true, "due": {"tone": "warning", "icon": "calendar", "text": "Due 28 December 2026"} }
+        "next": {"id": 12, "text": "Read the rules", "hasdue": true, "due": {"tone": "warning", "icon": "fa-regular fa-clock", "text": "Due soon · 28 Dec 2026"} }
     },
         "filters": [
             {"value": "all", "label": "All", "count": 3, "checked": true, "empty": false},
             {"value": "left", "label": "To do", "count": 2, "checked": false, "empty": false}
         ],
         "sections": [{"heading": {
-        "id": 11, "text": "Read the rules", "heading": true, "indent": 1, "marker": "red", "hasbox": true, "checked": true,
+        "id": 11, "text": "Read the rules", "heading": true, "indent": 1, "marker": "red", "markertext": "Marked in red", "attention": "soon", "attentionicon": "fa-regular fa-clock", "hasbox": true, "checked": true,
         "disabled": false, "markicon": "", "done": false, "left": true,
-        "details": {"id": 11, "labels": [{"tone": "warning", "icon": "calendar", "text": "Due 28 December 2026"}], "hint": "", "note": "", "empty": false},
+        "details": {"id": 11, "labels": [{"tone": "warning", "icon": "fa-regular fa-clock", "text": "Due soon · 28 Dec 2026"}], "hint": "", "note": "", "empty": false},
         "link": {"url": "https://example.com/mod/page/view.php?id=4", "newwindow": true},
         "comments": {
             "teacher": {"label": "Comment from Renata Lima", "url": "https://example.com/user/view.php?id=3", "text": "Well done"},
@@ -57,9 +57,9 @@
         },
         "canedit": false, "editurl": ""
     }, "hasitems": true, "items": [{
-        "id": 12, "text": "Read the rules", "heading": false, "indent": 1, "marker": "red", "hasbox": true, "checked": true,
+        "id": 12, "text": "Read the rules", "heading": false, "indent": 1, "marker": "red", "markertext": "Marked in red", "attention": "soon", "attentionicon": "fa-regular fa-clock", "hasbox": true, "checked": true,
         "disabled": false, "markicon": "", "done": false, "left": true,
-        "details": {"id": 12, "labels": [{"tone": "warning", "icon": "calendar", "text": "Due 28 December 2026"}], "hint": "", "note": "", "empty": false},
+        "details": {"id": 12, "labels": [{"tone": "warning", "icon": "fa-regular fa-clock", "text": "Due soon · 28 Dec 2026"}], "hint": "", "note": "", "empty": false},
         "link": {"url": "https://example.com/mod/page/view.php?id=4", "newwindow": true},
         "comments": {
             "teacher": {"label": "Comment from Renata Lima", "url": "https://example.com/user/view.php?id=3", "text": "Well done"},
@@ -97,9 +97,8 @@
     {{#sections}}
         <div class="mod_checklist-section" data-region="section">
             {{#heading}}
-                <div class="mod_checklist-heading{{#marker}} mod_checklist-heading--marked{{/marker}}" id="checklist-item-{{id}}">
-                    {{#marker}}<span class="mod_checklist-marker mod_checklist-marker--{{marker}}" aria-hidden="true"></span>{{/marker}}
-                    <h3 class="mod_checklist-sectiontitle">{{text}}</h3>
+                <div class="mod_checklist-heading" id="checklist-item-{{id}}">
+                    <h3 class="mod_checklist-sectiontitle">{{text}}{{#marker}}<span class="mod_checklist-marker mod_checklist-marker--{{marker}}" title="{{markertext}}"><span class="visually-hidden">({{markertext}})</span></span>{{/marker}}</h3>
                     {{> mod_checklist/student_actions }}
                     {{#details}}{{> mod_checklist/student_details }}{{/details}}
                     {{> mod_checklist/student_comments }}
