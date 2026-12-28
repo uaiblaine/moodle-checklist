@@ -1,9 +1,9 @@
 my $old = <<'OLD';
-M.cfg.wwwroot + '/mod/checklist/updatechecks.php';
+mod/checklist/updatechecks.php`, {method: 'POST', body});
 OLD
 chop $old;
 my $new = <<'NEW';
-M.cfg.wwwroot + '/mod/checklist/updatechecks.php?' + params.toString();
+mod/checklist/updatechecks.php?${body}`, {method: 'POST', body});
 NEW
 chop $new;
 s/\Q$old\E/$new/ or die "P05 did not match";

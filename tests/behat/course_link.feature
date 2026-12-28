@@ -46,7 +46,7 @@ Feature: A teacher can link a checklist item to a course
     And I press "Update"
     And I am on the "Test checklist" "checklist activity" page
     Then I should see "Item with course link"
-    And I follow "Course associated with this item"
+    And I follow "Open: Item with course link"
     And I should see "Course 2"
     And I should not see "Course 1"
 
@@ -67,14 +67,15 @@ Feature: A teacher can link a checklist item to a course
 
     When I am on the "Test checklist" "checklist activity" page logged in as "student1"
 # The first item (linked to Course 2) should be disabled
-    Then the "//ol[@class='checklist']/li[1]/input" "xpath_element" should be disabled
+    Then the "Item with course link" "checkbox" should be disabled
+    And I should see "You cannot tick it yourself" in the "Item with course link" "list_item"
     And the field "Item with course link" matches value "0"
     And the field "Another item with course link" matches value "0"
 
     When I set the field "Another item with course link" to "1"
-    And I wait "2" seconds
     And I am on the "Test checklist" "checklist activity" page
-    Then the "//ol[@class='checklist']/li[1]/input" "xpath_element" should be disabled
+    Then the "Item with course link" "checkbox" should be disabled
+    And I should see "You cannot tick it yourself" in the "Item with course link" "list_item"
     And the field "Item with course link" matches value "0"
     And the field "Another item with course link" matches value "1"
 
@@ -101,17 +102,17 @@ Feature: A teacher can link a checklist item to a course
     And I log out
 
     When I am on the "Test checklist" "checklist activity" page logged in as "student1"
-    Then I should see "0%" in the "#checklistprogressall" "css_element"
+    Then I should see "0 of 2 required items done"
     And the field "Item with course link" matches value "0"
 
-    When I click on "Course associated with this item" "link" in the "Item with course link" "list_item"
+    When I click on "Open" "link" in the "Item with course link" "list_item"
     And I follow "Complete course"
     And I press "Yes"
     And I wait "2" seconds
     And I trigger cron
     And I wait "5" seconds
     And I am on the "Test checklist" "checklist activity" page
-    Then I should see "50%" in the "#checklistprogressall" "css_element"
+    Then I should see "1 of 2 required items done"
     And the field "Item with course link" matches value "1"
 
   @javascript

@@ -24,9 +24,9 @@ Feature: Multiple autopopulate items can be shown/hidden at once
     When I am on the "Test auto-pop checklist" "checklist activity" page logged in as "student1"
     Then I should see "Test auto-pop checklist"
     And I should see "This is an auto-populated checklist"
-    And I should see "Test assignment" in the "ol.checklist" "css_element"
-    And I should see "Test database" in the "ol.checklist" "css_element"
-    And I should see "Test checklist" in the "ol.checklist" "css_element"
+    And I should see "Test assignment" in the ".mod_checklist-page" "css_element"
+    And I should see "Test database" in the ".mod_checklist-page" "css_element"
+    And I should see "Test checklist" in the ".mod_checklist-page" "css_element"
 
   Scenario: When I select multiple items and click the 'Show/hide' button, the items' visibility should toggle
     Given I am on the "Test auto-pop checklist" "checklist activity" page logged in as "teacher1"
@@ -39,6 +39,6 @@ Feature: Multiple autopopulate items can be shown/hidden at once
     And I press "Show/hide selected items"
     And I log out
     When I am on the "Test auto-pop checklist" "checklist activity" page logged in as "student1"
-    Then I should not see "Test assignment" in the "ol.checklist" "css_element"
-    And I should see "Test database" in the "ol.checklist" "css_element"
-    And I should not see "Test checklist" in the "ol.checklist" "css_element"
+    Then I should not see "Test assignment" in the ".mod_checklist-page" "css_element"
+    And I should see "Test database" in the ".mod_checklist-page" "css_element"
+    And I should not see "Test checklist" in the ".mod_checklist-page" "css_element"

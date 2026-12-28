@@ -27,9 +27,17 @@ Feature: A student can comment on checklist items, when comments are enabled
 
   Scenario: A student enters comments that can be seen by the teacher
     When I am on the "Test checklist" "checklist activity" page logged in as "student1"
-    And I set the following fields to these values:
-      | Comment on The third item | My first comment  |
-      | Comment on The first item | My second comment |
+    And I should not see "Your comment"
+    And I click on "Comment on The third item" "button"
+    And I set the field "Your comment: Comment on The third item" to "My first comment"
+    And I click on "Comment on The third item" "button"
+    Then I should see "Your comment" in the "The third item" "list_item"
+    And I should see "My first comment" in the "The third item" "list_item"
+    And I should not see "Your comment" in the "The first item" "list_item"
+    When I click on "Comment on The first item" "button"
+    And I set the field "Your comment: Comment on The first item" to "My second comment"
+    And I press the tab key
+    And I should see "Comment saved"
     And I log out
     And I am on the "Test checklist" "checklist activity" page logged in as "teacher1"
     And I follow "View progress"

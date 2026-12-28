@@ -38,5 +38,5 @@ Feature: A teacher can attach a link to an external URL to a checklist item
     And I press "Update"
     And I am on the "Test checklist" "checklist activity" page
     Then I should see "Item with link (edited)"
-    And I click on "Link associated with this item" "link" in the "Item with link (edited)" "list_item"
+    And I click on "Open" "link" in the "Item with link (edited)" "list_item"
     And I should see "Welcome to page 1"

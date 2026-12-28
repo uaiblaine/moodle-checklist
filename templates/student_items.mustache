@@ -1,0 +1,68 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_checklist/student_items
+
+    A list of items, with the headings inside a section.
+
+    Context variables required for this template:
+    * items - each one with what follows
+    * id, text, heading, indent
+    * marker - red, orange, green, purple or empty
+    * hasbox, checked, disabled - the box of the student
+    * markicon - the icon of the teacher's mark, in a list that only teachers mark
+    * done, left - the state of the item
+    * details, link, comments, canedit, editurl - see the templates of each part
+
+    Example context (json):
+    {"items": [{
+        "id": 12, "text": "Read the rules", "heading": false, "indent": 1, "marker": "red", "hasbox": true, "checked": true,
+        "disabled": false, "markicon": "", "done": false, "left": true,
+        "details": {"id": 12, "labels": [{"tone": "warning", "icon": "calendar", "text": "Due 28 December 2026"}], "hint": "", "note": "", "empty": false},
+        "link": {"url": "https://example.com/mod/page/view.php?id=4", "newwindow": true},
+        "comments": {
+            "teacher": {"label": "Comment from Renata Lima", "url": "https://example.com/user/view.php?id=3", "text": "Well done"},
+            "student": "I sent it", "hasstudent": true, "studentlabel": "Your comment", "cancomment": true,
+            "fieldlabel": "Comment on Read the rules", "empty": false
+        },
+        "canedit": false, "editurl": ""
+    }]}
+}}
+<ul class="mod_checklist-items">
+    {{#items}}
+        <li class="mod_checklist-item{{#heading}} mod_checklist-item--heading{{/heading}}{{#done}} mod_checklist-item--done{{/done}}" id="checklist-item-{{id}}" data-region="item" data-id="{{id}}"{{#heading}} data-heading="1"{{/heading}}{{#left}} data-left="1"{{/left}} style="--mod_checklist-indent: {{indent}}">
+            {{#marker}}<span class="mod_checklist-marker mod_checklist-marker--{{marker}}" aria-hidden="true"></span>{{/marker}}
+            {{#heading}}
+                <h4 class="mod_checklist-text">{{text}}</h4>
+            {{/heading}}
+            {{^heading}}
+                {{#hasbox}}
+                    <input class="form-check-input mod_checklist-box" type="checkbox" name="items[]" id="item{{id}}" value="{{id}}" data-action="tick" aria-describedby="checklist-details-{{id}}"{{#checked}} checked{{/checked}}{{#disabled}} disabled{{/disabled}}>
+                    <label class="mod_checklist-text" for="item{{id}}">{{text}}</label>
+                {{/hasbox}}
+                {{^hasbox}}
+                    <span class="mod_checklist-mark{{#markicon}} mod_checklist-mark--{{markicon}}{{/markicon}}" aria-hidden="true">{{#markicon}}<i class="fa fa-{{markicon}}"></i>{{/markicon}}</span>
+                    <span class="mod_checklist-text">{{text}}</span>
+                {{/hasbox}}
+            {{/heading}}
+            {{> mod_checklist/student_actions }}
+            {{#details}}{{> mod_checklist/student_details }}{{/details}}
+            <p class="mod_checklist-error" data-region="error" role="alert" hidden></p>
+            {{> mod_checklist/student_comments }}
+        </li>
+    {{/items}}
+</ul>

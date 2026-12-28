@@ -37,8 +37,6 @@ class output_status {
     /** @var bool */
     protected $viewother = false;
     /** @var bool */
-    protected $userreport = false;
-    /** @var bool */
     protected $teachercomments = false;
     /** @var bool */
     protected $studentcomments = false;
@@ -48,12 +46,6 @@ class output_status {
     protected $teachermarklocked = false;
     /** @var bool */
     protected $showcompletiondates = false;
-    /** @var bool */
-    protected $canupdateown = false;
-    /** @var bool */
-    protected $canaddown = false;
-    /** @var bool */
-    protected $addown = false;
     /** @var bool */
     protected $showprogressbar = false;
     /** @var bool */
@@ -99,22 +91,6 @@ class output_status {
      */
     public function set_viewother($viewother) {
         $this->viewother = $viewother;
-    }
-
-    /**
-     * Viewing complete user report (so no updating of checkmarks)
-     * @return boolean
-     */
-    public function is_userreport() {
-        return $this->userreport;
-    }
-
-    /**
-     * Set as being a user report
-     * @param boolean $userreport
-     */
-    public function set_userreport($userreport) {
-        $this->userreport = $userreport;
     }
 
     /**
@@ -198,22 +174,6 @@ class output_status {
     }
 
     /**
-     * Can the user update their own checkmarks (students).
-     * @return boolean
-     */
-    public function is_canupdateown() {
-        return $this->canupdateown;
-    }
-
-    /**
-     * Set if we can update our own checkmarks.
-     * @param boolean $canupdateown
-     */
-    public function set_canupdateown($canupdateown) {
-        $this->canupdateown = $canupdateown;
-    }
-
-    /**
      * Should the progress bar be shown?
      * @return boolean
      */
@@ -291,38 +251,6 @@ class output_status {
      */
     public function set_checkgroupings($checkgroupings) {
         $this->checkgroupings = $checkgroupings;
-    }
-
-    /**
-     * Can the student add their own items?
-     * @return boolean
-     */
-    public function is_canaddown() {
-        return $this->canaddown;
-    }
-
-    /**
-     * Set whether a student can add their own items
-     * @param boolean $canaddown
-     */
-    public function set_canaddown($canaddown) {
-        $this->canaddown = $canaddown;
-    }
-
-    /**
-     * Is the user currently adding/editing their own items?
-     * @return boolean
-     */
-    public function is_addown() {
-        return $this->addown;
-    }
-
-    /**
-     * Set whether the student is adding their own items
-     * @param boolean $addown
-     */
-    public function set_addown($addown) {
-        $this->addown = $addown;
     }
 
     /**

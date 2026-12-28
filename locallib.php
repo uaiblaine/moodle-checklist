@@ -27,6 +27,7 @@ use mod_checklist\local\checklist_comment;
 use mod_checklist\local\checklist_comment_student;
 use mod_checklist\local\checklist_item;
 use mod_checklist\local\output_status;
+use mod_checklist\output\student_page;
 
 defined('MOODLE_INTERNAL') || die();
 global $CFG;
@@ -77,8 +78,6 @@ class checklist_class {
     protected $items;
     /** @var checklist_item[] */
     protected $useritems;
-    /** @var bool */
-    protected $useredit;
     /** @var int|false */
     protected $additemafter;
     /** @var bool */
@@ -266,11 +265,8 @@ class checklist_class {
         // Configure the status of the checklist output.
         $status = new output_status();
         $status->set_viewother(false);
-        $status->set_userreport(false);
         $status->set_teachercomments($checklist->teachercomments);
         $status->set_studentcomments($checklist->studentcomments);
-        $status->set_canupdateown($this->canupdateown());
-        $status->set_canaddown($this->canaddown());
         $status->set_courseid($this->course->id);
 
         $progressinfo = $this->get_progress();
@@ -342,7 +338,7 @@ class checklist_class {
                 'duetime' => $item->duetime ? $item->duetime : false,
                 'showitemmark' => $data->showteachermark && !$item->is_heading(),
                 'showitemcheckbox' => $data->showcheckbox && !$item->is_heading(),
-                'isoverdue' => $item->duetime && $item->duetime <= time(),
+                'isoverdue' => $item->is_overdue(),
                 'isheading' => $item->is_heading(),
                 'isoptional' => $item->is_optional(),
                 'checkedstudent' => $item->is_checked_student(),
@@ -837,9 +833,11 @@ class checklist_class {
             $currenttab = '';
         }
 
-        $output = '';
-        if (!$embedded) {
-            $output .= $this->view_header();
+        if ($this->canupdateown()) {
+            $next = $this->process_view_actions();
+            if ($next && !$embedded) {
+                redirect($next);
+            }
         }
 
         $params = [
@@ -849,17 +847,10 @@ class checklist_class {
         $event = \mod_checklist\event\course_module_viewed::create($params);
         $event->trigger();
 
-        if ($this->canupdateown()) {
-            $this->process_view_actions();
+        if ($embedded) {
+            return $this->view_items();
         }
-
-        $output .= $this->view_items();
-
-        if (!$embedded) {
-            $output .= $this->view_footer();
-        }
-
-        return $output;
+        return $this->view_header() . $this->view_items() . $this->view_footer();
     }
 
     /**
@@ -1123,27 +1114,65 @@ class checklist_class {
      * @param bool $userreport
      */
     protected function view_items($viewother = false, $userreport = false): string {
-        global $CFG, $DB, $PAGE;
+        if (!$viewother) {
+            return $this->view_student_page($userreport);
+        }
+        return $this->view_student_marks();
+    }
 
-        // Configure the status of the checklist output.
-        $status = new output_status();
-        $status->set_viewother($viewother);
-        $status->set_userreport($userreport);
-        $status->set_teachercomments($this->checklist->teachercomments);
-        $status->set_studentcomments($this->checklist->studentcomments);
-        $status->set_canupdateown($this->canupdateown());
-        $status->set_canaddown($this->canaddown());
-        $status->set_courseid($this->course->id);
+    /**
+     * Output the checklist as its student sees it.
+     * @param bool $userreport this is the list of a user in the activity report, where nothing can be changed
+     * @return string
+     */
+    protected function view_student_page(bool $userreport): string {
+        global $PAGE;
 
-        if ($status->is_teachercomments()) {
-            if ($status->is_viewother()) {
-                $status->set_editcomments(optional_param('editcomments', false, PARAM_BOOL));
-            }
+        $page = $this->get_student_page($userreport);
+        if (!$userreport && $this->canupdateown()) {
+            $PAGE->requires->js_call_amd('mod_checklist/student_page', 'init', [$this->cm->id]);
+        }
+        return $this->output->render($page);
+    }
+
+    /**
+     * The checklist as its student sees it, with their marks and comments.
+     * @param bool $userreport this is the list of a user in the activity report, where nothing can be changed
+     * @return student_page
+     */
+    protected function get_student_page(bool $userreport = false): student_page {
+        $this->load_comments();
+        if ($this->checklist->teacheredit != CHECKLIST_MARKING_STUDENT) {
+            checklist_item::add_teacher_names($this->items);
+        }
+        if ($userreport) {
+            $mode = student_page::MODE_REPORT;
+        } else {
+            $mode = $this->canupdateown() ? student_page::MODE_OWN : student_page::MODE_PREVIEW;
+        }
+        return new student_page(
+            $this->checklist,
+            (int)$this->cm->id,
+            $this->items,
+            $this->useritems ?: [],
+            $this->groupings,
+            $mode,
+            $this->canaddown(),
+            optional_param('edititem', 0, PARAM_INT),
+            optional_param('added', false, PARAM_BOOL)
+        );
+    }
+
+    /**
+     * Load the comments of the teachers and of the student whose checklist this is, if the checklist has them.
+     */
+    protected function load_comments(): void {
+        if ($this->checklist->teachercomments) {
             $comments = checklist_comment::fetch_by_userid_itemids($this->userid, array_keys($this->items));
             checklist_comment::add_commentby_names($comments);
             checklist_item::add_comments($this->items, $comments);
         }
-        if ($status->is_studentcomments()) {
+        if ($this->checklist->studentcomments) {
             $studentcomments = checklist_comment_student::get_student_comments_indexed(
                 $this->userid,
                 array_keys($this->items)
@@ -1151,84 +1180,48 @@ class checklist_class {
             checklist_comment_student::add_student_names($studentcomments);
             checklist_item::add_student_comments($this->items, $studentcomments);
         }
-        if ($status->is_canupdateown() || $status->is_viewother() || $status->is_userreport()) {
-            $status->set_showprogressbar(true);
-            $showteachermark = in_array(
-                $this->checklist->teacheredit,
-                [CHECKLIST_MARKING_TEACHER, CHECKLIST_MARKING_BOTH]
-            );
-            $status->set_showteachermark($showteachermark);
-            $showcheckbox = in_array(
-                $this->checklist->teacheredit,
-                [CHECKLIST_MARKING_STUDENT, CHECKLIST_MARKING_BOTH]
-            );
-            $status->set_showcheckbox($showcheckbox);
+    }
+
+    /**
+     * Output the items of one student, for the teacher who marks them.
+     * @return string
+     */
+    protected function view_student_marks(): string {
+        global $DB;
+
+        // Configure the status of the checklist output.
+        $status = new output_status();
+        $status->set_viewother(true);
+        $status->set_teachercomments($this->checklist->teachercomments);
+        $status->set_studentcomments($this->checklist->studentcomments);
+        $status->set_courseid($this->course->id);
+
+        if ($status->is_teachercomments()) {
+            $status->set_editcomments(optional_param('editcomments', false, PARAM_BOOL));
         }
-        if ($status->is_showteachermark() && $status->is_viewother() && $this->checklist->lockteachermarks) {
+        $this->load_comments();
+        $status->set_showprogressbar(true);
+        $status->set_showteachermark($this->checklist->teacheredit != CHECKLIST_MARKING_STUDENT);
+        $status->set_showcheckbox($this->checklist->teacheredit != CHECKLIST_MARKING_TEACHER);
+        if ($status->is_showteachermark() && $this->checklist->lockteachermarks) {
             $status->set_teachermarklocked(!has_capability('mod/checklist:updatelocked', $this->context));
         }
-        if ($status->is_viewother()) {
-            $reportsettings = $this->get_report_settings();
-            $status->set_showcompletiondates($reportsettings->showcompletiondates);
-            if ($status->is_showcompletiondates()) {
-                checklist_item::add_teacher_names($this->items);
-            }
+        $status->set_showcompletiondates($this->get_report_settings()->showcompletiondates);
+        if ($status->is_showcompletiondates()) {
+            checklist_item::add_teacher_names($this->items);
         }
         $status->set_overrideauto($this->checklist->autoupdate != CHECKLIST_AUTOUPDATE_YES);
-        if ($status->is_canaddown()) {
-            if ($this->useredit) {
-                $status->set_addown(true);
-                $status->set_additemafter($this->additemafter);
-            }
-        }
         $status->set_checkgroupings($this->groupings !== false);
-        if ($status->is_showcheckbox() && $status->is_canupdateown()) {
-            if (!$status->is_viewother() && !$status->is_userreport()) {
-                // Student checklist + can update + not viewing another user or overview report.
-                $status->set_updateform(true);
-            }
-        }
-        if ($status->is_viewother()) {
-            if ($status->is_showteachermark() || $status->is_editcomments()) {
-                // Viewing another user + teacher checklist or editing comments.
-                $status->set_updateform(true);
-            }
-        }
-
-        // Gather some extra details needed in the output.
-        $intro = '';
-        $progress = null;
-        if ($status->is_showprogressbar()) {
-            $progress = $this->get_progress();
-        }
-        $student = null;
-        $currentuser = null;
-        if ($status->is_viewother()) {
-            $student = $DB->get_record('user', ['id' => $this->userid], '*', MUST_EXIST);
-        } else if ($this->userid) {
-            $currentuser = $DB->get_record('user', ['id' => $this->userid], '*', MUST_EXIST);
-        }
-
-        // Add the javascript, if needed.
-        if (!$status->is_viewother()) {
-            // Progress bars should be updated on 'student only' checklists.
-            $updateprogress = $status->is_showteachermark() ? 0 : 1;
-            $PAGE->requires->js_call_amd(
-                'mod_checklist/update_checklist',
-                'init',
-                [$this->cm->id, sesskey(), $updateprogress]
-            );
+        if ($status->is_showteachermark() || $status->is_editcomments()) {
+            $status->set_updateform(true);
         }
 
         return $this->output->checklist_items(
             $this->items,
-            $this->useritems,
             $this->groupings,
-            $intro,
             $status,
-            $progress,
-            $student,
-            $currentuser,
+            $this->get_progress(),
+            $DB->get_record('user', ['id' => $this->userid], '*', MUST_EXIST),
             $this->cm->id
         );
     }
@@ -1818,63 +1811,62 @@ class checklist_class {
 
     /**
      * Process the actions that can take place on the view page.
+     * @return moodle_url|null where to go after a change, so that reloading the page does not repeat it
      */
-    protected function process_view_actions() {
-        $this->useredit = optional_param('useredit', false, PARAM_BOOL);
-
+    protected function process_view_actions(): ?moodle_url {
         $action = optional_param('action', false, PARAM_TEXT);
         if (!$action) {
-            return;
+            return null;
         }
 
         require_sesskey();
 
+        // Only the student's own items are changed here: the shared ones have the edit page.
         $itemid = optional_param('itemid', 0, PARAM_INT);
+        $isown = $this->useritems && isset($this->useritems[$itemid]);
+        $params = ['id' => $this->cm->id];
+        $anchor = 'checklist-own';
 
         switch ($action) {
             case 'updatechecks':
-                $newchecks = optional_param_array('items', [], PARAM_INT);
-                $this->updatechecks($newchecks, $this->get_rendered_useritems());
-                break;
-
-            case 'startadditem':
-                $this->additemafter = $itemid;
-                break;
-
-            case 'edititem':
-                if ($this->useritems && isset($this->useritems[$itemid])) {
-                    $this->useritems[$itemid]->set_editme();
-                }
+                $this->updatechecks(optional_param_array('items', [], PARAM_INT));
+                $anchor = null;
                 break;
 
             case 'additem':
-                $displaytext = optional_param('displaytext', '', PARAM_TEXT);
-                $displaytext .= "\n" . optional_param('displaytextnote', '', PARAM_TEXT);
-                $position = optional_param('position', false, PARAM_INT);
-                $this->additem($displaytext, $this->userid, 0, $position);
-                $item = $this->get_item_at_position($position);
-                if ($item) {
-                    $this->additemafter = $item->id;
-                }
+                $this->additem($this->get_posted_own_text(), $this->userid);
+                $params['added'] = 1;
                 break;
 
             case 'deleteitem':
-                $this->deleteitem($itemid);
+                if ($isown) {
+                    $this->deleteitem($itemid);
+                }
                 break;
 
             case 'updateitem':
-                $displaytext = optional_param('displaytext', '', PARAM_TEXT);
-                $displaytext .= "\n" . optional_param('displaytextnote', '', PARAM_TEXT);
-                $this->updateitem($itemid, $displaytext);
+                if ($isown) {
+                    $this->updateitem($itemid, $this->get_posted_own_text());
+                }
                 break;
 
             default:
                 throw new moodle_exception('invalidaction', 'mod_checklist', '', $action);
         }
 
-        if ($action != 'updatechecks') {
-            $this->useredit = true;
+        return new moodle_url('/mod/checklist/view.php', $params, $anchor);
+    }
+
+    /**
+     * The posted text of a student's own item: the text in the first line, the note after it.
+     * @return string
+     */
+    protected function get_posted_own_text(): string {
+        $text = trim(optional_param('displaytext', '', PARAM_TEXT));
+        if ($text === '') {
+            return ''; // A note alone would become the text.
         }
+        return $text . "\n" . optional_param('displaytextnote', '', PARAM_TEXT);
     }
 
     /**
@@ -2803,26 +2795,6 @@ class checklist_class {
     }
 
     /**
-     * Get the user's own items that are on the page, below the shared item they belong to.
-     * Mirrors {@see mod_checklist_renderer::checklist_items()}, which stops at the first one whose shared item is not shown.
-     * @return checklist_item[]
-     */
-    protected function get_rendered_useritems() {
-        $rendered = [];
-        $useritems = $this->useritems ?: [];
-        foreach ($this->items as $item) {
-            if (!$item->is_shown($this->groupings)) {
-                continue;
-            }
-            while (($useritem = current($useritems)) && $useritem->position == $item->position) {
-                $rendered[$useritem->id] = $useritem;
-                next($useritems);
-            }
-        }
-        return $rendered;
-    }
-
-    /**
      * Update the item checks via AJAX
      * @param array $changechecks
      */
@@ -2867,13 +2839,32 @@ class checklist_class {
     }
 
     /**
+     * What the page shows of the given items, and of the progress, after a save.
+     * @param int[] $itemids
+     * @return array for the script of the page: saved (text), summary (HTML) and items (by id: checked, done, left and
+     * details, as HTML)
+     */
+    public function export_saved_checks(array $itemids): array {
+        $page = $this->get_student_page();
+        $summary = $page->export_summary();
+        $items = $page->export_states($itemids);
+        foreach ($items as $state) {
+            $state->details = $this->output->render_from_template('mod_checklist/student_details', $state->details);
+        }
+        return [
+            'saved' => get_string('tickssaved', 'mod_checklist', userdate(time(), get_string('strftimetime', 'langconfig'))),
+            'summary' => $summary ? $this->output->render_from_template('mod_checklist/student_summary', $summary) : '',
+            'items' => $items,
+        ];
+    }
+
+    /**
      * Update the checkmarks for the items
      * @param array $newchecks
-     * @param checklist_item[]|null $useritems the user's own items to update, null for all of them
      * @throws coding_exception
      * @throws dml_exception
      */
-    protected function updatechecks($newchecks, $useritems = null) {
+    protected function updatechecks($newchecks) {
         if (!is_array($newchecks)) {
             // Something has gone wrong, so update nothing.
             return;
@@ -2903,9 +2894,8 @@ class checklist_class {
             checklist_update_grades($this->checklist, $this->userid);
         }
 
-        $useritems = $useritems ?? $this->useritems;
-        if ($useritems) {
-            foreach ($useritems as $item) {
+        if ($this->useritems) {
+            foreach ($this->useritems as $item) {
                 $newval = in_array($item->id, $newchecks);
                 $item->set_checked_student($this->userid, $newval);
             }

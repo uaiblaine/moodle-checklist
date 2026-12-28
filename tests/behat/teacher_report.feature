@@ -116,13 +116,17 @@ Feature: Teachers can view student's progress
     # Check the student can also see it.
     When I log out
     And I am on the "Test checklist" "checklist activity" page logged in as "student1"
-    Then I should see "Teacher 1: This is a comment" in the "Checklist required item 2" "list_item"
+    Then I should see "Comment from Teacher 1" in the "Checklist required item 2" "list_item"
+    And I should see "This is a comment" in the "Checklist required item 2" "list_item"
 
   @javascript
   Scenario: A student can add a comment to a checklist that a teacher can then view
     Given I am on the "Test checklist" "checklist activity" page logged in as "student1"
     # Add a comment to item 2 in the checklist.
-    And I set the field with xpath "(//div[@class='studentcomment']/input[@type='text'])[2]" to "This is a comment"
+    And I click on "Comment on Checklist required item 2" "button"
+    And I set the field "Your comment: Comment on Checklist required item 2" to "This is a comment"
+    And I press the tab key
+    And I should see "Comment saved"
     When I log out
     And I am on the "Test checklist" "checklist activity" page logged in as "teacher1"
     And I follow "View progress"

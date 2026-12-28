@@ -1,0 +1,61 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_checklist/student_actions
+
+    The controls at the end of an item: open what it links to, comment, and edit or delete a student's own item.
+
+    Context variables required for this template:
+    * id, text - of the item
+    * link - url and newwindow, or null
+    * comments - cancomment, fieldlabel and empty are used: the icon is solid when there is a comment to read
+    * canedit, editurl - the student can change their own item
+
+    Example context (json):
+    {
+        "id": 12, "text": "Read the rules", "heading": false, "indent": 1, "marker": "red", "hasbox": true, "checked": true,
+        "disabled": false, "markicon": "", "done": false, "left": true,
+        "details": {"id": 12, "labels": [{"tone": "warning", "icon": "calendar", "text": "Due 28 December 2026"}], "hint": "", "note": "", "empty": false},
+        "link": {"url": "https://example.com/mod/page/view.php?id=4", "newwindow": true},
+        "comments": {
+            "teacher": {"label": "Comment from Renata Lima", "url": "https://example.com/user/view.php?id=3", "text": "Well done"},
+            "student": "I sent it", "hasstudent": true, "studentlabel": "Your comment", "cancomment": true,
+            "fieldlabel": "Comment on Read the rules", "empty": false
+        },
+        "canedit": false, "editurl": ""
+    }
+}}
+<div class="mod_checklist-actions">
+    {{#link}}
+        <a class="mod_checklist-open" href="{{url}}"{{#newwindow}} target="_blank" rel="noopener"{{/newwindow}}>
+            <i class="fa fa-arrow-up-right-from-square" aria-hidden="true"></i><span>{{#str}} openitem, mod_checklist {{/str}}</span><span class="visually-hidden">: {{text}} {{#newwindow}}{{#str}} opensinnewwindowbracketed {{/str}}{{/newwindow}}</span>
+        </a>
+    {{/link}}
+    {{#comments.cancomment}}
+        <button type="button" class="btn btn-icon mod_checklist-iconbutton mod_checklist-jsonly" data-action="comment" aria-expanded="false" data-comments="checklist-comments-{{id}}" title="{{comments.fieldlabel}}">
+            <i class="{{#comments.empty}}fa-regular{{/comments.empty}}{{^comments.empty}}fa{{/comments.empty}} fa-comment" aria-hidden="true"></i><span class="visually-hidden">{{comments.fieldlabel}}</span>
+        </button>
+    {{/comments.cancomment}}
+    {{#canedit}}
+        <a class="btn btn-icon mod_checklist-iconbutton" href="{{editurl}}" title="{{#str}} edititem, mod_checklist {{/str}}">
+            <i class="fa fa-pen" aria-hidden="true"></i><span class="visually-hidden">{{#str}} edititem, mod_checklist {{/str}}: {{text}}</span>
+        </a>
+        <button type="button" class="btn btn-icon mod_checklist-iconbutton mod_checklist-jsonly" data-action="delete" data-id="{{id}}" title="{{#str}} deleteitem, mod_checklist {{/str}}">
+            <i class="fa fa-trash" aria-hidden="true"></i><span class="visually-hidden">{{#str}} deleteitem, mod_checklist {{/str}}: {{text}}</span>
+        </button>
+    {{/canedit}}
+</div>
