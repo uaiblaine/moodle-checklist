@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Used by AJAX calls to update the checklist marks
+ * Saves the ticks a student changed. Answers in JSON with what the page now shows of them, or with an error.
  *
  * @copyright Davo Smith <moodle@davosmith.co.uk>
  * @package mod_checklist
@@ -36,7 +36,8 @@ $url = new moodle_url('/mod/checklist/view.php', ['id' => $id]);
 
 $PAGE->set_url($url);
 
-header('Content-Type: text/plain; charset=utf-8');
+header('Content-Type: application/json; charset=utf-8');
+header('X-Content-Type-Options: nosniff');
 
 try {
     $cm = get_coursemodule_from_id('checklist', $id, 0, false, MUST_EXIST);
@@ -50,12 +51,14 @@ try {
     require_capability('mod/checklist:updateown', $context);
     require_sesskey();
 
+    $chk = new checklist_class($cm->id, $userid, $checklist, $cm, $course);
     if ($items) {
-        $chk = new checklist_class($cm->id, $userid, $checklist, $cm, $course);
         $chk->ajaxupdatechecks($items);
     }
 
-    echo 'OK';
+    $response = $chk->export_saved_checks(array_keys($items));
 } catch (Throwable $e) {
-    echo $e->getMessage();
+    $response = ['error' => $e->getMessage()];
 }
+
+echo json_encode($response, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);

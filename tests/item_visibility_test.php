@@ -290,13 +290,13 @@ final class item_visibility_test extends \advanced_testcase {
     }
 
     /**
-     * Saving the whole form leaves alone what the form did not offer: a heading, and the student's own items
-     * placed under an item that is not shown.
+     * Saving the whole form leaves alone what the form did not offer: a heading and an item that is not shown. The
+     * student's own items are all offered, wherever they were added.
      */
     public function test_saving_the_form_keeps_ticks_it_did_not_render(): void {
         $checklist = $this->create_checklist($this->course);
         $first = $this->create_item($checklist, ['displaytext' => 'First']);
-        $hidden = $this->create_item($checklist, ['displaytext' => 'Second', 'hidden' => CHECKLIST_HIDDEN_MANUAL]);
+        $hidden = $this->create_item($checklist, ['displaytext' => 'Not shown', 'hidden' => CHECKLIST_HIDDEN_MANUAL]);
         $heading = $this->create_item($checklist, ['displaytext' => 'Third', 'itemoptional' => CHECKLIST_OPTIONAL_HEADING]);
         $own = ['userid' => $this->student->id];
         $underfirst = $this->create_item($checklist, $own + ['displaytext' => 'Private one', 'position' => 1]);
@@ -307,7 +307,8 @@ final class item_visibility_test extends \advanced_testcase {
         $this->setUser($this->student);
         $page = $this->open_page($checklist, 'view', $this->student->id);
         $this->assertStringContainsString('Private one', $page);
-        $this->assertStringNotContainsString('Private two', $page);
+        $this->assertStringContainsString('Private two', $page);
+        $this->assertStringNotContainsString('Not shown', $page);
 
         $this->open_page($checklist, 'view', $this->student->id, ['action' => 'updatechecks']);
 
@@ -315,7 +316,7 @@ final class item_visibility_test extends \advanced_testcase {
         $this->assertFalse($this->is_ticked($underfirst, $this->student));
         $this->assertTrue($this->is_ticked($hidden, $this->student));
         $this->assertTrue($this->is_ticked($heading, $this->student));
-        $this->assertTrue($this->is_ticked($underhidden, $this->student));
+        $this->assertFalse($this->is_ticked($underhidden, $this->student));
     }
 
     /**

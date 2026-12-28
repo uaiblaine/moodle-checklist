@@ -104,6 +104,9 @@ class checklist_item extends data_object {
     /** @var bool a bit of a hack, used by {@see \checklist_class::update_items_from_course()} */
     public $stillexists = false;
 
+    /** An item is due soon from this number of seconds before its date */
+    const DUE_SOON = 3 * DAYSECS;
+
     /** Link to activity */
     const LINK_MODULE = 'module';
     /** Link to course */
@@ -173,6 +176,14 @@ class checklist_item extends data_object {
             }
             return 0;
         });
+    }
+
+    /**
+     * Has the last day to do the item passed? The date of an item is the start of a day, which still counts.
+     * @return bool
+     */
+    public function is_overdue(): bool {
+        return $this->duetime && $this->duetime + DAYSECS <= time();
     }
 
     /**

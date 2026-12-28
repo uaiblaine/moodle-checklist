@@ -136,75 +136,51 @@ class mod_checklist_renderer extends plugin_renderer_base {
     }
 
     /**
-     * Output the checklist items
+     * Output the checklist items of one student, for the teacher who marks them
      * @param checklist_item[] $items
-     * @param checklist_item[] $useritems
      * @param bool|int[] $groupings
-     * @param string $intro
      * @param output_status $status
      * @param progress_info|null $progress
-     * @param object $student (optional) the student whose checklist is being viewed (if not viewing own checklist)
-     * @param object $currentuser (optional) the user whose checklist is being viewed.
-     * @param int|null $cmid Course module ID
+     * @param object $student the student whose checklist is being viewed
+     * @param int $cmid Course module ID
      */
-    public function checklist_items(
-        $items,
-        $useritems,
-        $groupings,
-        $intro,
-        output_status $status,
-        $progress,
-        $student = null,
-        $currentuser = null,
-        $cmid = null
-    ): string {
+    public function checklist_items($items, $groupings, output_status $status, $progress, $student, $cmid): string {
         $out = $this->output->box_start(
             'mod_checklist generalbox boxwidthwide boxaligncenter checklistbox',
             null,
             ['data-cmid' => $cmid]
         );
 
-        $out .= html_writer::tag('div', '&nbsp;', ['id' => 'checklistspinner', 'data-cmid' => $cmid]);
-
         $thispageurl = new moodle_url($this->page->url);
-        if ($student) {
-            $thispageurl->param('studentid', $student->id);
-        }
+        $thispageurl->param('studentid', $student->id);
 
-        $strteachername = '';
-        $struserdate = '';
-        $strteacherdate = '';
-        if ($status->is_viewother()) {
-            $out .= '<h2>' . get_string('checklistfor', 'checklist') . ' ' . fullname($student, true) . '</h2>';
-            $out .= '&nbsp;';
-            $out .= '<form style="display: inline;" action="' . $thispageurl->out_omit_querystring() . '" method="get">';
-            $out .= html_writer::input_hidden_params($thispageurl, ['studentid']);
-            $out .= '<input type="submit" class="btn btn-secondary" name="viewall" value="'
-                . get_string('viewall', 'checklist') . '" />';
-            $out .= '</form>';
+        $out .= '<h2>' . get_string('checklistfor', 'checklist') . ' ' . fullname($student, true) . '</h2>';
+        $out .= '&nbsp;';
+        $out .= '<form style="display: inline;" action="' . $thispageurl->out_omit_querystring() . '" method="get">';
+        $out .= html_writer::input_hidden_params($thispageurl, ['studentid']);
+        $out .= '<input type="submit" class="btn btn-secondary" name="viewall" value="'
+            . get_string('viewall', 'checklist') . '" />';
+        $out .= '</form>';
 
-            if (!$status->is_editcomments()) {
-                $out .= '<form style="display: inline;" action="' . $thispageurl->out_omit_querystring() . '" method="get">';
-                $out .= html_writer::input_hidden_params($thispageurl);
-                $out .= '<input type="hidden" name="editcomments" value="on" />';
-                $out .= ' <input type="submit" class="btn btn-secondary" name="viewall" value="' .
-                    get_string('addcomments', 'checklist') . '" />';
-                $out .= '</form>';
-            }
+        if (!$status->is_editcomments()) {
             $out .= '<form style="display: inline;" action="' . $thispageurl->out_omit_querystring() . '" method="get">';
             $out .= html_writer::input_hidden_params($thispageurl);
-            $out .= '<input type="hidden" name="sesskey" value="' . sesskey() . '" />';
-            $out .= '<input type="hidden" name="action" value="toggledates" />';
-            $out .= ' <input type="submit" class="btn btn-secondary" name="toggledates" value="' .
-                get_string('toggledates', 'checklist') . '" />';
+            $out .= '<input type="hidden" name="editcomments" value="on" />';
+            $out .= ' <input type="submit" class="btn btn-secondary" name="viewall" value="' .
+                get_string('addcomments', 'checklist') . '" />';
             $out .= '</form>';
-
-            $strteacherdate = get_string('teacherdate', 'mod_checklist');
-            $struserdate = get_string('userdate', 'mod_checklist');
-            $strteachername = get_string('teacherid', 'mod_checklist');
         }
+        $out .= '<form style="display: inline;" action="' . $thispageurl->out_omit_querystring() . '" method="get">';
+        $out .= html_writer::input_hidden_params($thispageurl);
+        $out .= '<input type="hidden" name="sesskey" value="' . sesskey() . '" />';
+        $out .= '<input type="hidden" name="action" value="toggledates" />';
+        $out .= ' <input type="submit" class="btn btn-secondary" name="toggledates" value="' .
+            get_string('toggledates', 'checklist') . '" />';
+        $out .= '</form>';
 
-        $out .= $intro;
+        $strteacherdate = get_string('teacherdate', 'mod_checklist');
+        $struserdate = get_string('userdate', 'mod_checklist');
+        $strteachername = get_string('teacherid', 'mod_checklist');
         $out .= '<br/>';
 
         if ($status->is_showprogressbar() && $progress) {
@@ -221,31 +197,11 @@ class mod_checklist_renderer extends plugin_renderer_base {
         } else {
             $focusitem = false;
             if ($status->is_updateform()) {
-                if ($status->is_canaddown() && !$status->is_viewother()) {
-                    $out .= '<form style="display:inline;" action="' . $thispageurl->out_omit_querystring() . '" method="get">';
-                    $out .= html_writer::input_hidden_params($thispageurl);
-                    if ($status->is_addown()) {
-                        // Switch on for any other forms on this page (but off if this form submitted).
-                        $thispageurl->param('useredit', 'on');
-                        $out .= '<input type="submit" class="btn btn-secondary" name="submit" value="' .
-                            get_string('addownitems-stop', 'checklist') . '" />';
-                    } else {
-                        $out .= '<input type="hidden" name="useredit" value="on" />';
-                        $out .= '<input type="submit" class="btn btn-secondary" name="submit" value="' .
-                            get_string('addownitems', 'checklist') . '" />';
-                    }
-                    $out .= '</form>';
-                }
-
                 $out .= '<form action="' . $thispageurl->out_omit_querystring()
                     . '" class="" method="post" autocomplete="off">';
                 $out .= html_writer::input_hidden_params($thispageurl);
                 $out .= '<input type="hidden" name="action" value="updatechecks" />';
                 $out .= '<input type="hidden" name="sesskey" value="' . sesskey() . '" />';
-            }
-
-            if ($useritems) {
-                reset($useritems);
             }
 
             if ($status->is_teachermarklocked()) {
@@ -275,19 +231,8 @@ class mod_checklist_renderer extends plugin_renderer_base {
                     $out .= '</ol>';
                 }
                 $itemname = '"item' . $item->id . '"';
-                $checked = '';
-                if ($status->is_updateform() || $status->is_viewother() || $status->is_userreport()) {
-                    if ($item->is_checked_student()) {
-                        $checked = ' checked="checked" ';
-                    }
-                }
-                if ($status->is_viewother() || $status->is_userreport()) {
-                    $checked .= ' disabled="disabled" ';
-                } else if (!$status->is_overrideauto()) {
-                    if ($item->is_auto_item()) {
-                        $checked .= ' disabled="disabled" ';
-                    }
-                }
+                $checked = $item->is_checked_student() ? ' checked="checked" ' : '';
+                $checked .= ' disabled="disabled" ';
                 switch ($item->colour) {
                     case 'red':
                         $itemcolour = 'itemred';
@@ -320,36 +265,27 @@ class mod_checklist_renderer extends plugin_renderer_base {
                 $out .= '<li>';
                 if ($status->is_showteachermark()) {
                     if (!$item->is_heading()) {
-                        if ($status->is_viewother()) {
-                            $opts = [
-                                CHECKLIST_TEACHERMARK_UNDECIDED => '',
-                                CHECKLIST_TEACHERMARK_YES => get_string('yes'),
-                                CHECKLIST_TEACHERMARK_NO => get_string('no'),
-                            ];
-                            $attr = ['id' => 'item' . $item->id]; // The id the item's label points to.
-                            if ($status->is_teachermarklocked() && $item->is_checked_teacher()) {
-                                $attr['disabled'] = 'disabled';
-                            } else if (!$status->is_showcheckbox() && !$status->is_overrideauto() && $item->is_auto_item()) {
-                                // For teacher-only checklists with autoupdate not allowed to override, disable changing of
-                                // automatic update items.
-                                $attr['disabled'] = 'disabled';
-                            }
-
-                            $out .= html_writer::select($opts, "items[{$item->id}]", $item->teachermark, false, $attr);
-                        } else {
-                            $out .= html_writer::empty_tag('img', [
-                                'src' => $item->get_teachermark_image_url(),
-                                'alt' => $item->get_teachermark_text(),
-                                'title' => $item->get_teachermark_text(),
-                                'class' => $item->get_teachermark_class(),
-                            ]);
+                        $opts = [
+                            CHECKLIST_TEACHERMARK_UNDECIDED => '',
+                            CHECKLIST_TEACHERMARK_YES => get_string('yes'),
+                            CHECKLIST_TEACHERMARK_NO => get_string('no'),
+                        ];
+                        $attr = ['id' => 'item' . $item->id]; // The id the item's label points to.
+                        if ($status->is_teachermarklocked() && $item->is_checked_teacher()) {
+                            $attr['disabled'] = 'disabled';
+                        } else if (!$status->is_showcheckbox() && !$status->is_overrideauto() && $item->is_auto_item()) {
+                            // For teacher-only checklists with autoupdate not allowed to override, disable changing of
+                            // automatic update items.
+                            $attr['disabled'] = 'disabled';
                         }
+
+                        $out .= html_writer::select($opts, "items[{$item->id}]", $item->teachermark, false, $attr);
                     }
                 }
                 if ($status->is_showcheckbox()) {
                     if (!$item->is_heading()) {
                         $id = ' id=' . $itemname . ' ';
-                        if ($status->is_viewother() && $status->is_showteachermark()) {
+                        if ($status->is_showteachermark()) {
                             $id = '';
                         }
                         $out .= '<input class="checklistitem' . $checkclass . '" type="checkbox" data-cmid="' . $cmid . '"' .
@@ -362,16 +298,8 @@ class mod_checklist_renderer extends plugin_renderer_base {
 
                 $out .= $this->checklist_item_link($item);
 
-                if ($status->is_addown()) {
-                    $out .= '&nbsp;<a href="' . $thispageurl->out(true, [
-                            'itemid' => $item->id, 'sesskey' => sesskey(), 'action' => 'startadditem',
-                        ]) . '">';
-                    $title = get_string('additemalt', 'checklist');
-                    $out .= $this->output->pix_icon('add', $title, 'mod_checklist', ['title' => $title]) . '</a>';
-                }
-
                 if ($item->duetime) {
-                    if ($item->duetime > time()) {
+                    if (!$item->is_overdue()) {
                         $out .= '<span class="checklist-itemdue"> '
                             . userdate($item->duetime, get_string('strftimedate')) . '</span>';
                     } else {
@@ -422,197 +350,35 @@ class mod_checklist_renderer extends plugin_renderer_base {
                     }
                 }
 
-                $student = $currentuser ?? $student;
-                if ($student && $status->is_studentcomments()) {
+                if ($status->is_studentcomments()) {
                     $comment = $item->get_student_comment();
-                    $isstudent = !$status->is_viewother();
-                    if ($isstudent || ($comment && $comment->get('text'))) {
+                    if ($comment && $comment->get('text')) {
                         $context = (object)[
-                            'itemid' => $item->id,
-                            'commenttext' => $comment ? $comment->get('text') : null,
-                            'itemdisplaytext' => $item->displaytext,
-                            'isstudent' => $isstudent,
+                            'commenttext' => $comment->get('text'),
                             'studenturl' => $this->get_user_url($student->id, $status->get_courseid()),
                             'studentname' => fullname($student),
-                            'label' => get_string('commenton', 'mod_checklist', s($item->displaytext)),
-                            'hideclass' => 'visually-hidden',
                         ];
                         $out .= $this->render_from_template('mod_checklist/student_comment', $context);
                     }
                 }
 
                 $out .= '</li>';
-
-                $inline = self::form_inline_class();
-
-                // Output any user-added items.
-                if ($useritems) {
-                    /** @var checklist_item $useritem */
-                    $useritem = current($useritems);
-
-                    if ($useritem && ($useritem->position == $item->position)) {
-                        $thisitemurl = new moodle_url($thispageurl, ['action' => 'updateitem', 'sesskey' => sesskey()]);
-
-                        $out .= '<ol class="checklist">';
-                        while ($useritem && ($useritem->position == $item->position)) {
-                            $itemname = '"item' . $useritem->id . '"';
-                            $checked = ($status->is_updateform() && $useritem->is_checked_student()) ? ' checked="checked" ' : '';
-                            if ($useritem->is_editme()) {
-                                $itemtext = explode("\n", $useritem->displaytext, 2);
-                                $itemtext[] = '';
-                                $text = $itemtext[0];
-                                $note = $itemtext[1];
-                                $thisitemurl->param('itemid', $useritem->id);
-
-                                $out .= '<li>';
-                                $out .= '<div style="float: left;">';
-                                if ($status->is_showcheckbox()) {
-                                    $out .= '<input class="checklistitem itemoptional checkbox-inline" type="checkbox"' .
-                                        ' name="items[]" data-cmid="' . $cmid . '" id=' .
-                                        $itemname . $checked . ' disabled="disabled" value="' . $useritem->id . '" />';
-                                }
-                                $out .= '<form style="display:inline" class="' . $inline . '" action="' .
-                                    $thisitemurl->out_omit_querystring() .
-                                    '" method="post">';
-                                $out .= html_writer::input_hidden_params($thisitemurl);
-                                $out .= '<input type="text" class="' . self::form_control_class() .
-                                    ' form-text-inline" size="' .
-                                    CHECKLIST_TEXT_INPUT_WIDTH . '" name="displaytext" value="' . s($text) .
-                                    '" id="updateitembox" />';
-                                $out .= '<input type="submit" class="btn btn-secondary" name="updateitem" value="' .
-                                    get_string('updateitem', 'checklist') . '" />';
-                                $out .= '<br />';
-                                $out .= '<textarea name="displaytextnote" rows="3" cols="25">' . s($note) . '</textarea>';
-                                $out .= '</form>';
-                                $out .= '</div>';
-
-                                $out .= '<form style="display:inline;" class="' . $inline . '" action="' .
-                                    $thispageurl->out_omit_querystring() .
-                                    '" method="get">';
-                                $out .= html_writer::input_hidden_params($thispageurl);
-                                $out .= '<input type="submit" class="btn btn-secondary" name="canceledititem" value="' .
-                                    get_string('canceledititem', 'checklist') . '" />';
-                                $out .= '</form>';
-                                $out .= '<br style="clear: both;" />';
-                                $out .= '</li>';
-
-                                $focusitem = 'updateitembox';
-                            } else {
-                                $out .= '<li>';
-                                if ($status->is_showcheckbox()) {
-                                    $out .= '<input class="checklistitem itemoptional checkbox-inline" type="checkbox"' .
-                                        ' name="items[]" data-cmid="' . $cmid . '" id=' .
-                                        $itemname . $checked . ' value="' . $useritem->id . '" />';
-                                }
-                                $splittext = explode("\n", s($useritem->displaytext), 2);
-                                $splittext[] = '';
-                                $text = $splittext[0];
-                                $note = str_replace("\n", '<br />', $splittext[1]);
-                                $out .= '<label class="useritem" for=' . $itemname . '>' . $text . '</label>';
-
-                                if ($status->is_addown()) {
-                                    $baseurl = $thispageurl . '&amp;itemid=' . $useritem->id . '&amp;sesskey=' .
-                                        sesskey() . '&amp;action=';
-                                    $out .= '&nbsp;<a href="' . $baseurl . 'edititem">';
-                                    $title = get_string('edititem', 'checklist');
-                                    $out .= $this->output->pix_icon(
-                                        't/edit',
-                                        $title,
-                                        'moodle',
-                                        ['title' => $title]
-                                    ) . '</a>';
-
-                                    $out .= '&nbsp;<a href="' . $baseurl . 'deleteitem" class="deleteicon">';
-                                    $title = get_string('deleteitem', 'checklist');
-                                    $out .= $this->output->pix_icon(
-                                        'remove',
-                                        $title,
-                                        'mod_checklist',
-                                        ['title' => $title]
-                                    ) . '</a>';
-                                }
-                                if ($note != '') {
-                                    $out .= '<div class="note">' . $note . '</div>';
-                                }
-
-                                $out .= '</li>';
-                            }
-                            $useritem = next($useritems);
-                        }
-                        $out .= '</ol>';
-                    }
-                }
-
-                if ($status->is_addown() && ($item->id == $status->get_additemafter())) {
-                    $thisitemurl = clone $thispageurl;
-                    $thisitemurl->param('action', 'additem');
-                    $thisitemurl->param('position', $item->position);
-                    $thisitemurl->param('sesskey', sesskey());
-
-                    $out .= '<ol class="checklist"><li>';
-                    $out .= '<div style="float: left;">';
-                    $out .= '<form action="' . $thispageurl->out_omit_querystring() . '" class="' . $inline .
-                        '" method="post">';
-                    $out .= html_writer::input_hidden_params($thisitemurl);
-                    if ($status->is_showcheckbox()) {
-                        $out .= '<input type="checkbox" class="checkbox-inline" disabled="disabled" />';
-                    }
-                    $out .= '<input type="text" class="' . self::form_control_class() . ' form-text-inline" size="' .
-                        CHECKLIST_TEXT_INPUT_WIDTH . '" name="displaytext" value="" id="additembox" />';
-                    $out .= '<input type="submit" class="btn btn-secondary" name="additem" value="' .
-                        get_string('additem', 'checklist') . '" />';
-                    $out .= '<br />';
-                    $out .= '<textarea name="displaytextnote" rows="3" cols="25"></textarea>';
-                    $out .= '</form>';
-                    $out .= '</div>';
-
-                    $out .= '<form style="display:inline" action="' . $thispageurl->out_omit_querystring() . '" method="get">';
-                    $out .= html_writer::input_hidden_params($thispageurl);
-                    $out .= '<input type="submit" class="btn btn-secondary" name="canceledititem" value="' .
-                        get_string('canceledititem', 'checklist') . '" />';
-                    $out .= '</form>';
-                    $out .= '<br style="clear: both;" />';
-                    $out .= '</li></ol>';
-
-                    if (!$focusitem) {
-                        $focusitem = 'additembox';
-                    }
-                }
             }
             $out .= '</ol>';
 
             if ($status->is_updateform()) {
                 $out .= '<div style="flex-basis:100%; height:0"></div>';
-                $out .= '<input id="checklistsavechecks" type="submit" name="submit" value="' .
-                    get_string('savechecks', 'checklist') . '" />';
-                if ($status->is_viewother()) {
-                    $out .= '&nbsp;<input type="submit" class="btn btn-secondary" name="save" value="' .
-                        get_string('savechecks', 'mod_checklist') . '" />';
-                    $out .= '&nbsp;<input type="submit" class="btn btn-secondary" name="savenext" value="' .
-                        get_string('saveandnext') . '" />';
-                    $out .= '&nbsp;<input type="submit" class="btn btn-secondary" name="viewnext" value="' .
-                        get_string('next') . '" />';
-                }
+                $out .= '&nbsp;<input type="submit" class="btn btn-secondary" name="save" value="' .
+                    get_string('savechecks', 'mod_checklist') . '" />';
+                $out .= '&nbsp;<input type="submit" class="btn btn-secondary" name="savenext" value="' .
+                    get_string('saveandnext') . '" />';
+                $out .= '&nbsp;<input type="submit" class="btn btn-secondary" name="viewnext" value="' .
+                    get_string('next') . '" />';
                 $out .= '</form>';
             }
 
             if ($focusitem) {
                 $out .= '<script type="text/javascript">document.getElementById("' . $focusitem . '").focus();</script>';
-            }
-
-            if ($status->is_addown()) {
-                $out .= '<script type="text/javascript">';
-                $out .= 'function confirmdelete(url) {';
-                $out .= 'if (confirm("' . get_string('confirmdeleteitem', 'checklist') . '")) { window.location = url; } ';
-                $out .= '} ';
-                $out .= 'var links = document.getElementById("checklistouter").getElementsByTagName("a"); ';
-                $out .= 'for (var i in links) { ';
-                $out .= 'if (links[i].className == "deleteicon") { ';
-                $out .= 'var url = links[i].href;';
-                $out .= 'links[i].href = "#";';
-                $out .= 'links[i].onclick = new Function( "confirmdelete(\'"+url+"\')" ) ';
-                $out .= '}} ';
-                $out .= '</script>';
             }
         }
 

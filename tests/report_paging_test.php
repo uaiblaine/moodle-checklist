@@ -81,9 +81,9 @@ final class report_paging_test extends \advanced_testcase {
      */
     public function test_tick_requests_keep_the_session_key_out_of_the_address(): void {
         global $CFG;
-        $source = file_get_contents($CFG->dirroot . '/mod/checklist/amd/src/update_checklist.js');
+        $source = file_get_contents($CFG->dirroot . '/mod/checklist/amd/src/student_page.js');
 
-        $this->assertMatchesRegularExpression('~updatechecks\.php[\'"];~', $source);
+        $this->assertStringContainsString('/updatechecks.php', $source);
         $this->assertStringNotContainsString('updatechecks.php?', $source);
     }
 }

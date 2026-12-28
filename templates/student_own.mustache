@@ -1,0 +1,74 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_checklist/student_own
+
+    The forms of the student's own items. They are outside the form of the ticks: forms do not nest.
+
+    Context variables required for this template:
+    * url, sesskey - of the page
+    * own - canadd, focusnew and edit (id, text, note, cancelurl) are used
+
+    Example context (json):
+    {
+        "url": "https://example.com/mod/checklist/view.php?id=7", "sesskey": "abc", "cmid": 7,
+        "own": {"canadd": true, "focusnew": false, "edit": {"id": 15, "text": "Buy a coat", "note": "Size M", "cancelurl": "https://example.com"} }
+    }
+}}
+{{#own.canadd}}
+    {{#own.edit}}
+        <form class="mod_checklist-ownform mod_checklist-ownform--edit" method="post" action="{{url}}" autocomplete="off">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="itemid" value="{{id}}">
+            <h4 class="mod_checklist-text">{{#str}} edititem, mod_checklist {{/str}}</h4>
+            <div>
+                <label for="checklist-own-text">{{#str}} ownitemtext, mod_checklist {{/str}}</label>
+                <input class="form-control" type="text" name="displaytext" id="checklist-own-text" value="{{text}}" required autofocus>
+            </div>
+            <div>
+                <label for="checklist-own-note">{{#str}} ownitemnote, mod_checklist {{/str}}</label>
+                <textarea class="form-control" name="displaytextnote" id="checklist-own-note" rows="3">{{note}}</textarea>
+            </div>
+            <div class="mod_checklist-buttons">
+                <button type="submit" class="btn btn-primary" name="action" value="updateitem">{{#str}} savechanges {{/str}}</button>
+                <a class="btn btn-outline-secondary" href="{{cancelurl}}">{{#str}} cancel {{/str}}</a>
+                <button type="submit" class="btn btn-outline-danger mod_checklist-nojs" name="action" value="deleteitem">{{#str}} deleteitem, mod_checklist {{/str}}</button>
+            </div>
+        </form>
+    {{/own.edit}}
+    {{^own.edit}}
+        <form class="mod_checklist-ownform" method="post" action="{{url}}" autocomplete="off">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="action" value="additem">
+            <label for="checklist-own-text">{{#str}} ownitemnew, mod_checklist {{/str}}</label>
+            <div class="mod_checklist-addrow">
+                <input class="form-control" type="text" name="displaytext" id="checklist-own-text" required{{#own.focusnew}} autofocus{{/own.focusnew}}>
+                <button type="submit" class="btn btn-outline-secondary">{{#str}} additem, mod_checklist {{/str}}</button>
+            </div>
+            <details>
+                <summary>{{#str}} ownitemaddnote, mod_checklist {{/str}}</summary>
+                <label class="visually-hidden" for="checklist-own-note">{{#str}} ownitemnote, mod_checklist {{/str}}</label>
+                <textarea class="form-control" name="displaytextnote" id="checklist-own-note" rows="2"></textarea>
+            </details>
+        </form>
+    {{/own.edit}}
+    <form method="post" action="{{url}}" data-region="delete-form" hidden>
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="action" value="deleteitem">
+        <input type="hidden" name="itemid" value="">
+    </form>
+{{/own.canadd}}

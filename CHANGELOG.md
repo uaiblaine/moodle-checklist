@@ -20,6 +20,8 @@ Fork of upstream `master` at 776907f (version 2026092500, release 4.1.0.9).
 - `tests/marketplace_readiness_test.php` (plugins directory rules), and tests and mutation gates for
   every rule below.
 - `lang/pt_br`.
+- On the student's page: a panel with the progress by section and the next item to do, a filter (*All*,
+  *To do*, *Done*), who confirmed or refused each item, and what still waits for the teacher.
 - Unique index on `checklist_check` (`item`, `userid`), with an upgrade step that first merges the
   checks recorded twice (the latest tick and the latest teacher mark are kept), and indexes for the
   privacy queries.
@@ -37,13 +39,33 @@ Fork of upstream `master` at 776907f (version 2026092500, release 4.1.0.9).
   unchanged. The renderer adds the `mod_checklist` class to the list, the edit list and the external
   progress bar, which is now wrapped in a `div`.
 
+- The student's page is redesigned, for desktop, phone and dark mode, with the colours of the theme. It
+  serves the teacher's preview and the activity report too. The teacher's pages keep the old look.
+  - The progress counts the required items; the optional ones are a line of text. The bar has one part per
+    section when the list has two to five sections with required items.
+  - The text colours of the items are a mark beside the text, which keeps a readable colour.
+  - The student's own items are together at the end of the list, with a field to add one always there;
+    before, each was below the item it was added to, and hidden with it.
+  - The comment field opens from a button, instead of being open on every item and heading.
+  - A tick that could not be saved is taken back, and the item says so. A tick made while the page is
+    still loading is saved too.
+  - After adding, changing or deleting an own item, reloading the page no longer repeats it.
+  - The page works without JavaScript, except comments, the filter and deleting from the list.
+- `updatechecks.php` answers in JSON, with the new state of the items and the progress.
+- An item is late after its day, not during it, on every page and in the Moodle App.
+
 ### Removed
 
+- The scripts `mod_checklist/update_checklist` and `mod_checklist/student_comment`, replaced by
+  `mod_checklist/student_page`.
 - The site settings `showmymoodle`, `showcompletemymoodle` and `showupdateablemymoodle`, their
   strings and `checklist_print_overview()`: Moodle no longer calls it.
 
 ### Fixed
 
+- When only teachers mark, a student can tick their own items on the page, as the web services already let
+  them.
+- The student's page no longer changes a shared item for somebody who may also edit the checklist.
 - The names of the completion email capability in the help text and a typo in a setting description.
 - Three wrong code comments.
 - **Privacy:** comments made by students, completion notifications, and the marks and comments a

@@ -43,13 +43,13 @@ Feature: Teacher update checklist works as expected
     And ".level0-checked.c5" "css_element" should exist in the "Student 1" "table_row"
     And I log out
     And I am on the "Test checklist" "checklist activity" page logged in as "student1"
-    Then ".teachermarkyes" "css_element" should exist in the "Checklist required item 1" "list_item"
-    And ".teachermarkno" "css_element" should exist in the "Checklist required item 2" "list_item"
-    And ".teachermarkundecided" "css_element" should exist in the "Checklist required item 3" "list_item"
-    And ".teachermarkundecided" "css_element" should exist in the "Checklist optional item 4" "list_item"
-    And ".teachermarkyes" "css_element" should exist in the "Checklist optional item 5" "list_item"
-    And I should see "33%" in the "#checklistprogressrequired" "css_element"
-    And I should see "40%" in the "#checklistprogressall" "css_element"
+    Then I should see "Confirmed by" in the "Checklist required item 1" "list_item"
+    And I should see "Not confirmed by" in the "Checklist required item 2" "list_item"
+    And I should see "Not marked yet" in the "Checklist required item 3" "list_item"
+    And I should see "Not marked yet" in the "Checklist optional item 4" "list_item"
+    And I should see "Confirmed by" in the "Checklist optional item 5" "list_item"
+    And I should see "1 of 3 required items confirmed"
+    And I should see "Optional items: 1 of 2"
 
   @javascript
   Scenario: A teacher clicks 'Toggle Row' and all items are updated

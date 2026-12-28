@@ -88,7 +88,7 @@ trait checklist_testing_trait {
      * @param string $page view, edit or report
      * @param int $userid the user whose checklist is shown
      * @param array $post the submitted fields, without the sesskey
-     * @return string the page
+     * @return string the page, empty if the student's page sent the browser on after a change
      */
     protected function open_page(\stdClass $checklist, string $page, int $userid = 0, array $post = []): string {
         global $DB, $OUTPUT, $PAGE;
@@ -105,6 +105,11 @@ trait checklist_testing_trait {
         try {
             $record = $DB->get_record('checklist', ['id' => $checklist->id], '*', MUST_EXIST);
             return (new \checklist_class($checklist->cmid, $userid, $record))->$page();
+        } catch (\moodle_exception $e) {
+            if ($page !== 'view' || $e->errorcode !== 'redirecterrordetected') {
+                throw $e;
+            }
+            return '';
         } finally {
             $_POST = [];
         }

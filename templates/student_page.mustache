@@ -1,0 +1,129 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_checklist/student_page
+
+    The checklist as its student sees it.
+
+    Context variables required for this template:
+    * cmid, url, sesskey
+    * interactive - the student can change something here
+    * cansave - there are boxes to save
+    * preview - somebody with no list of their own sees what students will see
+    * summary - see mod_checklist/student_summary, or null
+    * filters, showfilters - which items to show: value, label, count, checked, empty
+    * sections - heading (an item or null), items (see mod_checklist/student_items), hasitems
+    * empty - no item is shown to the student
+    * own - the student's own items, see mod_checklist/student_own, or null
+
+    Example context (json):
+    {
+        "cmid": 7, "url": "https://example.com/mod/checklist/view.php?id=7", "sesskey": "abc", "interactive": true,
+        "cansave": true, "preview": false, "empty": false, "showfilters": true,
+        "summary": {
+        "cmid": 7, "complete": false, "headline": "1 of 3 required items confirmed", "aside": "1 waiting for the teacher",
+        "hasaside": true, "hassections": true,
+        "sections": [{"name": "Documents", "total": 3, "done": 1, "waiting": 1, "complete": false, "donepercent": 33, "reachedpercent": 66, "description": "1 of 3, 1 waiting for the teacher"}],
+        "single": null, "waitsforteacher": false,
+        "next": {"id": 12, "text": "Read the rules", "hasdue": true, "due": {"tone": "warning", "icon": "calendar", "text": "Due 28 December 2026"} }
+    },
+        "filters": [
+            {"value": "all", "label": "All", "count": 3, "checked": true, "empty": false},
+            {"value": "left", "label": "To do", "count": 2, "checked": false, "empty": false}
+        ],
+        "sections": [{"heading": {
+        "id": 11, "text": "Read the rules", "heading": true, "indent": 1, "marker": "red", "hasbox": true, "checked": true,
+        "disabled": false, "markicon": "", "done": false, "left": true,
+        "details": {"id": 11, "labels": [{"tone": "warning", "icon": "calendar", "text": "Due 28 December 2026"}], "hint": "", "note": "", "empty": false},
+        "link": {"url": "https://example.com/mod/page/view.php?id=4", "newwindow": true},
+        "comments": {
+            "teacher": {"label": "Comment from Renata Lima", "url": "https://example.com/user/view.php?id=3", "text": "Well done"},
+            "student": "I sent it", "hasstudent": true, "studentlabel": "Your comment", "cancomment": true,
+            "fieldlabel": "Comment on Read the rules", "empty": false
+        },
+        "canedit": false, "editurl": ""
+    }, "hasitems": true, "items": [{
+        "id": 12, "text": "Read the rules", "heading": false, "indent": 1, "marker": "red", "hasbox": true, "checked": true,
+        "disabled": false, "markicon": "", "done": false, "left": true,
+        "details": {"id": 12, "labels": [{"tone": "warning", "icon": "calendar", "text": "Due 28 December 2026"}], "hint": "", "note": "", "empty": false},
+        "link": {"url": "https://example.com/mod/page/view.php?id=4", "newwindow": true},
+        "comments": {
+            "teacher": {"label": "Comment from Renata Lima", "url": "https://example.com/user/view.php?id=3", "text": "Well done"},
+            "student": "I sent it", "hasstudent": true, "studentlabel": "Your comment", "cancomment": true,
+            "fieldlabel": "Comment on Read the rules", "empty": false
+        },
+        "canedit": false, "editurl": ""
+    }]}],
+        "own": {"items": [], "hasitems": false, "canadd": true, "focusnew": false, "edit": null}
+    }
+}}
+<div class="mod_checklist mod_checklist-page" data-region="checklist" data-cmid="{{cmid}}" data-notsaved="{{#str}} ticksnotsaved, mod_checklist {{/str}}">
+    {{#preview}}
+        <div class="alert alert-info">{{#str}} previewnotice, mod_checklist {{/str}}</div>
+    {{/preview}}
+    {{#summary}}{{> mod_checklist/student_summary }}{{/summary}}
+    {{#interactive}}
+        <form method="post" action="{{url}}" autocomplete="off" data-region="ticks">
+            <input type="hidden" name="action" value="updatechecks">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+    {{/interactive}}
+    {{#showfilters}}
+        <div class="mod_checklist-tools mod_checklist-jsonly">
+            <div class="mod_checklist-seg" role="radiogroup" aria-label="{{#str}} filterlabel, mod_checklist {{/str}}">
+                {{#filters}}
+                    <button type="button" class="mod_checklist-segcell" role="radio" data-filter="{{value}}" aria-checked="{{#checked}}true{{/checked}}{{^checked}}false{{/checked}}" tabindex="{{#checked}}0{{/checked}}{{^checked}}-1{{/checked}}"{{#empty}} hidden{{/empty}}>{{label}} <small data-region="count">{{count}}</small></button>
+                {{/filters}}
+            </div>
+            {{#cansave}}<p class="mod_checklist-saved" role="status" data-region="saved">{{#str}} ticksautosave, mod_checklist {{/str}}</p>{{/cansave}}
+        </div>
+    {{/showfilters}}
+    {{#empty}}
+        <p class="mod_checklist-empty">{{#str}} noitems, mod_checklist {{/str}}</p>
+    {{/empty}}
+    {{#sections}}
+        <div class="mod_checklist-section" data-region="section">
+            {{#heading}}
+                <div class="mod_checklist-heading{{#marker}} mod_checklist-heading--marked{{/marker}}" id="checklist-item-{{id}}">
+                    {{#marker}}<span class="mod_checklist-marker mod_checklist-marker--{{marker}}" aria-hidden="true"></span>{{/marker}}
+                    <h3 class="mod_checklist-sectiontitle">{{text}}</h3>
+                    {{> mod_checklist/student_actions }}
+                    {{#details}}{{> mod_checklist/student_details }}{{/details}}
+                    {{> mod_checklist/student_comments }}
+                </div>
+            {{/heading}}
+            {{#hasitems}}
+                {{> mod_checklist/student_items }}
+            {{/hasitems}}
+        </div>
+    {{/sections}}
+    {{#own}}
+        <div class="mod_checklist-section" id="checklist-own" data-region="own">
+            <h3 class="mod_checklist-sectiontitle">{{#str}} ownitems, mod_checklist {{/str}}</h3>
+            <p class="mod_checklist-aside">{{#str}} ownitems_desc, mod_checklist {{/str}}</p>
+            {{#hasitems}}
+                {{> mod_checklist/student_items }}
+            {{/hasitems}}
+        </div>
+    {{/own}}
+    {{#interactive}}
+        {{#cansave}}
+            <button type="submit" class="btn btn-primary mod_checklist-nojs">{{#str}} savechecks, mod_checklist {{/str}}</button>
+        {{/cansave}}
+        </form>
+    {{/interactive}}
+    {{#own}}{{> mod_checklist/student_own }}{{/own}}
+</div>

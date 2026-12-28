@@ -39,8 +39,7 @@ Feature: I can create and update a checklist
     Then "The first list item" "text" should appear before "Another list item" "text"
     And "Another list item" "text" should appear before "Extra inserted item" "text"
     And "Extra inserted item" "text" should appear before "Third list item" "text"
-    And I should see "All items"
-    And I should not see "Required items"
+    And I should see "0 of 4 required items done"
 
   Scenario: When I press the 'move down' icon the checklist is correctly reordered
     Given I am on the "Test checklist" "checklist activity" page logged in as "teacher1"
@@ -87,9 +86,9 @@ Feature: I can create and update a checklist
     And I log out
     When I am on the "Test checklist" "checklist activity" page logged in as "student1"
     # The following CSS selectors do not work properly if the @javascript tag is removed.
-    Then "The first list item" "text" in the "form > ol.checklist > li" "css_element" should be visible
-    And "Another list item" "text" in the "form > ol.checklist > ol.checklist > li" "css_element" should be visible
-    And "Third list item" "text" in the "form > ol.checklist > ol.checklist > ol.checklist > li" "css_element" should be visible
+    Then "The first list item" "text" in the "li[style*='indent: 0']" "css_element" should be visible
+    And "Another list item" "text" in the "li[style*='indent: 1']" "css_element" should be visible
+    And "Third list item" "text" in the "li[style*='indent: 2']" "css_element" should be visible
 
   Scenario: When I edit a checklist item's text it is saved correctly
     Given I am on the "Test checklist" "checklist activity" page logged in as "teacher1"
@@ -139,8 +138,8 @@ Feature: I can create and update a checklist
     And I click on "Next text colour" "link" in the "Third list item" "list_item"
     And I log out
     When I am on the "Test checklist" "checklist activity" page logged in as "student1"
-    Then "label.itemred" "css_element" should appear before "label.itemorange" "css_element"
-    And "label.itemorange" "css_element" should appear before "label.itemgreen" "css_element"
+    Then ".mod_checklist-marker--red" "css_element" should appear before ".mod_checklist-marker--orange" "css_element"
+    And ".mod_checklist-marker--orange" "css_element" should appear before ".mod_checklist-marker--green" "css_element"
 
   Scenario: When I click on the 'item required' icon the item should toggle between required/optional/heading
     Given I am on the "Test checklist" "checklist activity" page logged in as "teacher1"
@@ -158,10 +157,10 @@ Feature: I can create and update a checklist
     And I click on "This item is required" "link" in the "You can tick this" "list_item"
     And I log out
     When I am on the "Test checklist" "checklist activity" page logged in as "student1"
-    Then I should see "All items"
-    And I should see "Required items"
-    And "label.itemheading" "css_element" should appear before "You must tick this" "text"
-    And "You must tick this" "text" should appear before "label.itemoptional" "css_element"
+    Then "Heading item" "heading" should exist
+    And I should see "0 of 1 required items done"
+    And I should not see "Optional" in the "You must tick this" "list_item"
+    And I should see "Optional" in the "You can tick this" "list_item"
 
   @javascript
   Scenario: When a checklist with existing grades has an item switched to required, the grades are updated

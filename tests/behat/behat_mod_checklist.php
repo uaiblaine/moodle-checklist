@@ -284,4 +284,13 @@ class behat_mod_checklist extends behat_base {
         }
         rebuild_course_cache($courseid);
     }
+
+    /**
+     * Make every save of the student's page fail from now on, as it does with no connection. Loading a page ends it.
+     *
+     * @Given /^the connection is lost on the checklist page$/
+     */
+    public function the_connection_is_lost_on_the_checklist_page(): void {
+        $this->execute_script('window.fetch = () => Promise.reject(new Error("No connection"));');
+    }
 }

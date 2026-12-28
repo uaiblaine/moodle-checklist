@@ -55,7 +55,7 @@ Feature: Student checklist can track completion of other activities
     And the following fields match these values:
       | Test page 1 | 0 |
       | Test page 2 | 0 |
-    When I click on "Activity associated with this item" "link"
+    When I click on "Open: Test page 1" "link"
     And I should see "This page 1 should be complete when I view it"
     And I am on the "Test checklist" "checklist activity" page
     Then the following fields match these values:
@@ -75,7 +75,7 @@ Feature: Student checklist can track completion of other activities
     And the following fields match these values:
       | Test page 1 | 0 |
       | Test page 2 | 0 |
-    When I click on "Activity associated with this item" "link"
+    When I click on "Open: Test page 1" "link"
     And I should see "This page 1 should be complete when I view it"
     And I am on the "Test checklist" "checklist activity" page
     Then the following fields match these values:

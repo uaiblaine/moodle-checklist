@@ -26,10 +26,10 @@ Feature: Check the item generator generates items as expected
     When I am on the "Test checklist" "checklist activity" page logged in as "student1"
     Then "The first item" "text" should appear before "The second item" "text"
     And "The second item" "text" should appear before "The third item" "text"
-    And I should see "All items"
-    And I should see "Required items"
-    And "label.itemoptional" "css_element" should appear after "The first item" "text"
-    And "label.itemheading" "css_element" should appear after "label.itemoptional" "css_element"
+    And I should see "0 of 1 required items done"
+    And I should see "Optional" in the "The second item" "list_item"
+    And I should not see "Optional" in the "The first item" "list_item"
+    And "The third item" "heading" should exist
     And I should see "21 April 2018" in the "The first item" "list_item"
 
   Scenario: I add some items in two batches, with only the required elements, using the generator and the student can see them
@@ -91,8 +91,10 @@ Feature: Check the item generator generates items as expected
       | The first item  | no          | teacher1    |
       | The third item  | none        | teacher1    |
     When I am on the "Test checklist" "checklist activity" page logged in as "student1"
-    Then ".teachermarkyes" "css_element" should exist in the "The second item" "list_item"
-    And ".teachermarkyes" "css_element" should exist in the "The fourth item" "list_item"
-    And ".teachermarkno" "css_element" should exist in the "The first item" "list_item"
-    And ".teachermarkundecided" "css_element" should exist in the "The third item" "list_item"
-    And ".teachermarkundecided" "css_element" should exist in the "The last item" "list_item"
+    Then I should see "Confirmed by Teacher 1" in the "The second item" "list_item"
+    And I should see "Confirmed by Admin User" in the "The fourth item" "list_item"
+    And I should see "Not confirmed by Teacher 1" in the "The first item" "list_item"
+    And I should see "Not marked yet" in the "The third item" "list_item"
+    And I should see "Not marked yet" in the "The last item" "list_item"
+    And I should see "2 of 5 required items confirmed"
+    And "The first item" "checkbox" should not exist

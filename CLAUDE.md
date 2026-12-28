@@ -82,14 +82,15 @@ change's tier asks before merging.
 ```
 lib.php                    module callbacks, grades and the completion email, reset, calendar refresh
 locallib.php               checklist_class: page logic, item edit/mark actions, report HTML, progress
-renderer.php               HTML of the item list, the edit list and the progress bars
+renderer.php               HTML of the teacher's list of one student, the edit list and the old progress bars
 view.php edit.php report.php import.php export.php index.php   pages
-updatechecks.php           AJAX tick saving used by amd/src/update_checklist.js
+updatechecks.php           AJAX tick saving used by amd/src/student_page.js, answers in JSON
 autoupdate.php             functions that tick items from completion and course completion
 db/events.php              observer on every event ('*') -> classes/local/autoupdate.php
 classes/local/             checklist_item, _check, _comment, _comment_student, autoupdate,
                            output_status (what the list shows), progress_info, previous_completions, duplicate_checks
 classes/external/          update_item_state (web + app), update_student_comment (web)
+classes/output/student_page.php + templates/student_*.mustache   the student's page, the preview and the activity report
 classes/output/mobile.php + templates/mobile_view_checklist_{latest,ionic5} + mobileapp/mobile.js
 classes/completion/, classes/courseformat/overview.php, classes/task/ (ad hoc grade updates)
 backup/moodle2/            backup/restore
@@ -113,6 +114,10 @@ site, and a site that comes from upstream stands above the fork's earlier steps.
   totals are computed (page, grades, report, app).
 - Ticks arrive by three routes (`updatechecks.php`, the page's POST and `update_item_state`): a rule
   added to one must hold on all.
+- What the student's page says about an item (done, waiting, left) is decided in `student_page.php` only.
+  The script asks the server after each save and never counts by itself, so the rules have one place.
+- The student's page is `.mod_checklist-page` in `styles.css`: its rules read only `--mod_checklist-*`
+  tokens, declared once from `--dimensions-*`, then `--bs-*`, then a literal (fleet Design System).
 - The autoupdate observer runs on every event of the site: return early and cheaply.
 - Much HTML is string concatenation in `renderer.php` and `locallib.php` (upstream's); the report's
   markup is in `locallib.php`, so its styles are scoped by `.path-mod-checklist`.

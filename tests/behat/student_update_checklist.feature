@@ -27,39 +27,29 @@ Feature: A student can update their progress in a checklist
   @javascript
   Scenario: When a student ticks/unticks items on a checklist their progress is updated
     When I am on the "Test checklist" "checklist activity" page logged in as "student1"
-    Then I should see "0%" in the "#checklistprogressrequired" "css_element"
-    And I should see "0%" in the "#checklistprogressall" "css_element"
-    # Tick item 2.
-    When I click on "Checklist required item 2" "text"
-    Then I should see "33%" in the "#checklistprogressrequired" "css_element"
-    And I should see "20%" in the "#checklistprogressall" "css_element"
-    # Tick item 3.
-    When I click on "Checklist required item 3" "text"
-    Then I should see "67%" in the "#checklistprogressrequired" "css_element"
-    And I should see "40%" in the "#checklistprogressall" "css_element"
-    # Untick item 2.
-    When I click on "Checklist required item 2" "text"
-    Then I should see "33%" in the "#checklistprogressrequired" "css_element"
-    And I should see "20%" in the "#checklistprogressall" "css_element"
-    # Untick item 3.
-    When I click on "Checklist required item 3" "text"
-    Then I should see "0%" in the "#checklistprogressrequired" "css_element"
-    And I should see "0%" in the "#checklistprogressall" "css_element"
-    # Tick item 4.
-    When I click on "Checklist optional item 4" "text"
-    Then I should see "0%" in the "#checklistprogressrequired" "css_element"
-    And I should see "20%" in the "#checklistprogressall" "css_element"
-    # Delay to allow AJAX to clear before resetting DB (avoids test-failing popup).
-    And I wait "2" seconds
+    Then I should see "0 of 3 required items done" in the "[data-region='summary']" "css_element"
+    And I should see "Optional items: 0 of 2" in the "[data-region='summary']" "css_element"
+    And I should see "Checklist required item 1" in the "[data-region='summary']" "css_element"
+    When I click on "Checklist required item 1" "checkbox"
+    Then I should see "1 of 3 required items done" in the "[data-region='summary']" "css_element"
+    And I should see "33%" in the "[data-region='summary']" "css_element"
+    And I should see "Checklist required item 2" in the "[data-region='summary']" "css_element"
+    And I should see "Saved at"
+    # The text of an item ticks it as well.
+    When I click on "Checklist required item 3" "text" in the "Checklist required item 3" "list_item"
+    Then I should see "2 of 3 required items done" in the "[data-region='summary']" "css_element"
+    When I click on "Checklist required item 1" "checkbox"
+    Then I should see "1 of 3 required items done" in the "[data-region='summary']" "css_element"
+    When I click on "Checklist optional item 4" "checkbox"
+    Then I should see "Optional items: 1 of 2" in the "[data-region='summary']" "css_element"
+    And I should see "1 of 3 required items done" in the "[data-region='summary']" "css_element"
 
   @javascript
   Scenario: When a student updates their progress and then returns to the page their progress is remembered
     Given I am on the "Test checklist" "checklist activity" page logged in as "student1"
-    When I click on "Checklist required item 1" "text"
-    And I click on "Checklist required item 3" "text"
-    And I click on "Checklist optional item 4" "text"
-    # Make sure the AJAX request has finished.
-    And I wait "2" seconds
+    When I click on "Checklist required item 1" "checkbox"
+    And I click on "Checklist required item 3" "checkbox"
+    And I click on "Checklist optional item 4" "checkbox"
     And I am on the "Test checklist" "checklist activity" page
     Then the following fields match these values:
       | Checklist required item 1 | 1 |
@@ -67,18 +57,49 @@ Feature: A student can update their progress in a checklist
       | Checklist required item 3 | 1 |
       | Checklist optional item 4 | 1 |
       | Checklist optional item 5 | 0 |
-    # Note - the rounding here is inconsistent between JS & PHP, but I am cautious about fixing it.
-    And I should see "67%" in the "#checklistprogressrequired" "css_element"
-    And I should see "60%" in the "#checklistprogressall" "css_element"
+    And I should see "2 of 3 required items done"
+
+  Scenario: A student saves their progress with a button when the browser runs no scripts
+    Given I am on the "Test checklist" "checklist activity" page logged in as "student1"
+    When I set the field "Checklist required item 2" to "1"
+    And I press "Save"
+    Then I should see "1 of 3 required items done"
+    And the field "Checklist required item 2" matches value "1"
+
+  @javascript
+  Scenario: A tick that cannot be saved is taken back and the student is told
+    Given I am on the "Test checklist" "checklist activity" page logged in as "student1"
+    And the connection is lost on the checklist page
+    When I click on "Checklist required item 1" "checkbox"
+    Then I should see "Not saved" in the "Checklist required item 1" "list_item"
+    And the field "Checklist required item 1" matches value "0"
+    And I should see "0 of 3 required items done"
+    And I should not see "Not saved" in the "Checklist required item 2" "list_item"
+
+  @javascript
+  Scenario: A student filters the items
+    Given the following items are checked off in checklist "Test checklist" for user "student1":
+      | itemtext                  | studentmark |
+      | Checklist required item 2 | yes         |
+    And I am on the "Test checklist" "checklist activity" page logged in as "student1"
+    When I click on "To do" "button"
+    Then "Checklist required item 1" "checkbox" should be visible
+    And "Checklist required item 2" "checkbox" should not be visible
+    # A ticked item stays until a filter is chosen again.
+    When I click on "Checklist required item 1" "checkbox"
+    Then I should see "2 of 3 required items done"
+    And "Checklist required item 1" "checkbox" should be visible
+    When I click on "Done" "button"
+    Then "Checklist required item 1" "checkbox" should be visible
+    And "Checklist required item 2" "checkbox" should be visible
+    And "Checklist required item 3" "checkbox" should not be visible
 
   @javascript
   Scenario: When a student updates their progress then the teacher can see that progress
     Given I am on the "Test checklist" "checklist activity" page logged in as "student1"
-    When I click on "Checklist required item 1" "text"
-    And I click on "Checklist required item 3" "text"
-    And I click on "Checklist optional item 4" "text"
-    # Make sure the AJAX request has finished.
-    And I wait "2" seconds
+    When I click on "Checklist required item 1" "checkbox"
+    And I click on "Checklist required item 3" "checkbox"
+    And I click on "Checklist optional item 4" "checkbox"
     And I log out
     And I am on the "Test checklist" "checklist activity" page logged in as "teacher1"
     When I follow "View progress"
@@ -111,43 +132,49 @@ Feature: A student can update their progress in a checklist
     And "Student 1" user has not completed "Test checklist" activity
     And I log out
     When I am on the "Test checklist" "checklist activity" page logged in as "student1"
-    And I click on "Checklist required item 1" "text"
-    And I click on "Checklist required item 2" "text"
-    And I click on "Checklist required item 3" "text"
-    And I should see "100%" in the "#checklistprogressrequired" "css_element"
-    And I wait "2" seconds
+    And I click on "Checklist required item 1" "checkbox"
+    And I click on "Checklist required item 2" "checkbox"
+    And I click on "Checklist required item 3" "checkbox"
+    And I should see "3 of 3 required items done"
     And I log out
     And I log in as "teacher1"
     And I am on "Course 1" course homepage
     Then "Student 1" user has completed "Test checklist" activity
 
-  @javascript
   Scenario: Students can add and update their own items
     Given I am on the "Test checklist" "checklist activity" page logged in as "student1"
-    When I press "Add your own items"
-    And I click on "Add a new item to the list" "link" in the "Checklist required item 2" "list_item"
-    And I set the following fields to these values:
-      | displaytext     | Custom item 1    |
-      | displaytextnote | Some explanation |
+    When I set the following fields to these values:
+      | Add an item for yourself | Custom item 1    |
+      | Note                     | Some explanation |
     And I press "Add"
-    And I set the following fields to these values:
-      | displaytext     | Custom item 2    |
-      | displaytextnote | More explanation |
+    And I set the field "Add an item for yourself" to "Custom item 2"
     And I press "Add"
-    And I press "Stop adding your own items"
-    Then I should see "Custom item 1"
-    And I should see "Some explanation"
+    Then I should see "Some explanation" in the "Custom item 1" "list_item"
     And I should see "Custom item 2"
-    And I should see "More explanation"
+    And "Checklist optional item 5" "list_item" should appear before "Custom item 1" "list_item"
+    And I should see "0 of 3 required items done"
+    When I click on "Edit this item: Custom item 1" "link"
+    And I set the following fields to these values:
+      | Item | Changed item 1  |
+      | Note | New explanation |
+    And I press "Save changes"
+    Then I should see "New explanation" in the "Changed item 1" "list_item"
+    And I should not see "Custom item 1"
 
-    When I click on "Custom item 1" "text"
-    Then I should see "14%" in the "#checklistprogressall" "css_element"
-    And I should see "0%" in the "#checklistprogressrequired" "css_element"
-
-    When I wait "1" seconds
+  @javascript
+  Scenario: Students tick and delete their own items
+    Given I am on the "Test checklist" "checklist activity" page logged in as "student1"
+    And I set the field "Add an item for yourself" to "Custom item 1"
+    And I press "Add"
+    When I click on "Custom item 1" "checkbox"
+    And I should see "Saved at"
     And I reload the page
-    Then the following fields match these values:
-      | Custom item 1 | 1 |
-      | Custom item 2 | 0 |
-    And I should see "14%" in the "#checklistprogressall" "css_element"
-    And I should see "0%" in the "#checklistprogressrequired" "css_element"
+    Then the field "Custom item 1" matches value "1"
+    And I should see "0 of 3 required items done"
+    When I click on "Delete this item: Custom item 1" "button"
+    And I click on "Cancel" "button" in the "Delete this item" "dialogue"
+    Then I should see "Custom item 1"
+    When I click on "Delete this item: Custom item 1" "button"
+    And I click on "Delete" "button" in the "Delete this item" "dialogue"
+    Then I should not see "Custom item 1"
+    And I should see "Checklist required item 1"
