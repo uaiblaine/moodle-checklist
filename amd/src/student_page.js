@@ -40,6 +40,7 @@ const selectors = {
     box: '[data-action="tick"]',
     summary: '[data-region="summary"]',
     details: '[data-region="details"]',
+    attention: '[data-region="attention"]',
     error: '[data-region="error"]',
     saved: '[data-region="saved"]',
     filter: '[data-filter]',
@@ -208,6 +209,11 @@ class StudentPage {
             box.defaultChecked = state.checked; // The saved state, for undo().
             item.classList.toggle('mod_checklist-item--done', state.done);
             item.toggleAttribute('data-left', state.left);
+            item.toggleAttribute('data-attention', state.attention !== '');
+            if (state.attention) {
+                item.dataset.attention = state.attention;
+            }
+            item.querySelector(selectors.attention).className = state.attentionicon;
             Templates.replaceNode(item.querySelector(selectors.details), state.details, '');
         }
         const summary = this.root.querySelector(selectors.summary);

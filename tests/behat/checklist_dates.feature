@@ -44,8 +44,8 @@ Feature: I can add dates to a checklist and they appear in the calendar.
 
   Scenario: When I add dates to items, they appear to the student.
     When I am on the "Test checklist" "checklist activity" page logged in as "student1"
-    Then I should see "Due 25 March 2034" in the "The first list item" "list_item"
-    And I should see "Was due 18 June 2023" in the "Another list item" "list_item"
+    Then I should see "Due 25 Mar 2034" in the "The first list item" "list_item"
+    And I should see "Late · was due 18 June 2023" in the "Another list item" "list_item"
 
   Scenario: When I add dates to items they appear in the course calendar.
     When I log in as "student1"

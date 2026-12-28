@@ -30,7 +30,7 @@ Feature: Check the item generator generates items as expected
     And I should see "Optional" in the "The second item" "list_item"
     And I should not see "Optional" in the "The first item" "list_item"
     And "The third item" "heading" should exist
-    And I should see "21 April 2018" in the "The first item" "list_item"
+    And I should see "21 Apr 2018" in the "The first item" "list_item"
 
   Scenario: I add some items in two batches, with only the required elements, using the generator and the student can see them
     Given the following items exist in checklist "Test checklist":

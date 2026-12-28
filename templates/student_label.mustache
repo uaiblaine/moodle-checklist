@@ -21,10 +21,10 @@
 
     Context variables required for this template:
     * tone - neutral, info, success, warning or danger
-    * icon - the name of a Font Awesome icon, empty for none
+    * icon - the classes of a Font Awesome icon, empty for none
     * text
 
     Example context (json):
-    {"tone": "warning", "icon": "calendar", "text": "Due 28 December 2026"}
+    {"tone": "warning", "icon": "fa-regular fa-clock", "text": "Due soon · 28 Dec 2026"}
 }}
-<span class="mod_checklist-status mod_checklist-status--{{tone}}">{{#icon}}<i class="fa fa-{{icon}}" aria-hidden="true"></i>{{/icon}}{{text}}</span>
+<span class="mod_checklist-status mod_checklist-status--{{tone}}">{{#icon}}<i class="{{icon}}" aria-hidden="true"></i>{{/icon}}{{text}}</span>

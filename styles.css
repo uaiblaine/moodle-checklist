@@ -308,6 +308,10 @@
     --mod_checklist-neutral-ink: var(--dimensions-neutral-ink, var(--bs-secondary-text-emphasis, #525557));
     --mod_checklist-neutral-tint: var(--dimensions-neutral-tint, var(--bs-secondary-bg-subtle, #f5f6f8));
     --mod_checklist-neutral-edge: var(--dimensions-neutral-edge, var(--bs-secondary-border-subtle, #dfe3e6));
+    --mod_checklist-danger-ground: color-mix(in srgb, var(--mod_checklist-danger-tint) 28%, var(--mod_checklist-surface));
+    --mod_checklist-warning-ground: color-mix(in srgb, var(--mod_checklist-warning-tint) 40%, var(--mod_checklist-surface));
+    --mod_checklist-danger-mark: color-mix(in srgb, var(--mod_checklist-danger-ink) 45%, var(--bs-danger, #ca3120));
+    --mod_checklist-warning-mark: color-mix(in srgb, var(--mod_checklist-warning-ink) 75%, var(--bs-warning, #f0ad4e));
     --mod_checklist-complete: var(--bs-success, #357a32);
     --mod_checklist-radius-sm: var(--dimensions-radius-sm, 6px);
     --mod_checklist-radius-md: var(--dimensions-radius-md, 8px);
@@ -548,10 +552,6 @@ body.jsenabled .mod_checklist-page .mod_checklist-nojs {
     overflow-wrap: anywhere;
 }
 
-.mod_checklist-page .mod_checklist-heading--marked .mod_checklist-sectiontitle {
-    padding-inline-start: 0.75rem;
-}
-
 .mod_checklist-page .mod_checklist-items {
     margin: 0.25rem 0 0;
     padding: 0;
@@ -595,7 +595,53 @@ body.jsenabled .mod_checklist-page .mod_checklist-nojs {
 }
 
 .mod_checklist-page .mod_checklist-item:target {
-    background: var(--mod_checklist-brand-tint);
+    box-shadow: inset 0 0 0 2px var(--mod_checklist-brand-edge);
+}
+
+/* What needs attention: a bar, a step in, an icon and a word say it, besides the tone. */
+
+.mod_checklist-page .mod_checklist-item[data-attention] {
+    --mod_checklist-ground: var(--mod_checklist-danger-ground);
+    --mod_checklist-attention: var(--mod_checklist-danger-mark);
+    background: var(--mod_checklist-ground);
+}
+
+.mod_checklist-page .mod_checklist-item[data-attention="soon"] {
+    --mod_checklist-ground: var(--mod_checklist-warning-ground);
+    --mod_checklist-attention: var(--mod_checklist-warning-mark);
+}
+
+.mod_checklist-page .mod_checklist-item[data-attention]::before {
+    position: absolute;
+    inset-block: 0.75rem;
+    inset-inline-start: calc(var(--mod_checklist-indent, 0) * var(--mod_checklist-step) + 0.875rem);
+    width: 5px;
+    border-radius: 4px;
+    background: var(--mod_checklist-attention);
+    content: "";
+}
+
+.mod_checklist-page .mod_checklist-item[data-attention] > .mod_checklist-box,
+.mod_checklist-page .mod_checklist-item[data-attention] > .mod_checklist-mark {
+    margin-inline-start: 2.125rem;
+}
+
+.mod_checklist-page .mod_checklist-item[data-attention] > .mod_checklist-box:not(:checked) {
+    border-color: var(--mod_checklist-attention);
+}
+
+.mod_checklist-page .mod_checklist-item[data-attention] > .mod_checklist-text {
+    font-weight: 600;
+}
+
+.mod_checklist-page .mod_checklist-text > [data-region="attention"] {
+    margin-inline-end: 0.625rem;
+    color: var(--mod_checklist-attention);
+    font-size: 1.125rem;
+}
+
+.mod_checklist-page .mod_checklist-item:not([data-attention]) > .mod_checklist-text > [data-region="attention"] {
+    display: none;
 }
 
 .mod_checklist-page .mod_checklist-box,
@@ -687,17 +733,13 @@ body.jsenabled .mod_checklist-page .mod_checklist-nojs {
     color: var(--mod_checklist-ink-muted);
 }
 
+/* The colour the teacher gave the item. A bar at the edge of the row is something else: attention. */
 .mod_checklist-page .mod_checklist-marker {
-    position: absolute;
-    inset-block: 0.5rem;
-    inset-inline-start: 0.25rem;
-    width: 4px;
+    display: inline-block;
+    width: 0.75rem;
+    height: 0.75rem;
+    margin-inline-start: 0.5rem;
     border-radius: 4px;
-}
-
-.mod_checklist-page .mod_checklist-heading > .mod_checklist-marker {
-    inset-block: 0.25rem;
-    inset-inline-start: 0;
 }
 
 .mod_checklist-page .mod_checklist-marker--red {
@@ -992,6 +1034,10 @@ body.jsenabled .mod_checklist-page .mod_checklist-nojs {
         width: calc(var(--mod_checklist-indent, 0) * var(--mod_checklist-step) + 3rem);
         height: 2.875rem;
         content: "";
+    }
+
+    .mod_checklist-page .mod_checklist-item[data-attention] > label.mod_checklist-text::before {
+        width: calc(var(--mod_checklist-indent, 0) * var(--mod_checklist-step) + 4.25rem);
     }
 }
 
